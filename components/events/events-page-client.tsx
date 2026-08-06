@@ -46,11 +46,7 @@ export function EventsPageClient({ initialEvents }: { initialEvents: Event[] }) 
     const q = query.trim().toLowerCase();
     let list = initialEvents.filter((e) => {
       if (q) {
-        const matches =
-          e.title.toLowerCase().includes(q) ||
-          e.venue.toLowerCase().includes(q) ||
-          e.artists.some((a) => a.toLowerCase().includes(q)) ||
-          e.companions.some((c) => c.toLowerCase().includes(q));
+        const matches = e.title.toLowerCase().includes(q) || e.venue.toLowerCase().includes(q);
         if (!matches) return false;
       }
       const d = new Date(e.eventDate);
@@ -87,7 +83,7 @@ export function EventsPageClient({ initialEvents }: { initialEvents: Event[] }) 
           <Input
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="タイトル・会場・アーティスト・連番者で検索"
+            placeholder="タイトル・会場で検索"
             className="pl-8"
           />
         </div>

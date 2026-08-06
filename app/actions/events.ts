@@ -38,9 +38,7 @@ export async function createEvent(input: EventFormInput): Promise<ActionResult<{
         endTime: data.endTime,
         isOvernightEnd: data.isOvernightEnd,
         venue: data.venue,
-        artists: data.artists,
         ticketStatus: data.ticketStatus,
-        companions: data.companions,
         memo: data.memo,
       },
       select: { id: true },
@@ -73,9 +71,7 @@ export async function updateEvent(
         endTime: data.endTime,
         isOvernightEnd: data.isOvernightEnd,
         venue: data.venue,
-        artists: data.artists,
         ticketStatus: data.ticketStatus,
-        companions: data.companions,
         memo: data.memo,
       },
       select: { id: true },
@@ -146,18 +142,10 @@ export async function listEvents(filters: EventListFilters = {}) {
     orderBy: { eventDate: filters.sort === "date-asc" ? "asc" : "desc" },
   });
 
-  // Free-text search spans title/venue/artists/companions, which mixes
-  // scalar substring matches with array membership — simplest to filter
-  // in-memory rather than express as one Prisma where-clause.
   const q = filters.query?.trim().toLowerCase();
   if (!q) return events;
 
   return events.filter((e) => {
-    return (
-      e.title.toLowerCase().includes(q) ||
-      e.venue.toLowerCase().includes(q) ||
-      e.artists.some((a) => a.toLowerCase().includes(q)) ||
-      e.companions.some((c) => c.toLowerCase().includes(q))
-    );
+    return e.title.toLowerCase().includes(q) || e.venue.toLowerCase().includes(q);
   });
 }

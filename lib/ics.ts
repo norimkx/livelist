@@ -44,9 +44,7 @@ function buildDescription(event: Event): string {
   const timeParts = [event.openTime ?? "未定", event.startTime ?? "未定", event.endTime ?? "未定"];
   lines.push(`【開場/開演/終演】 ${timeParts.join(" / ")}`);
 
-  lines.push(`【出演】 ${event.artists.length > 0 ? event.artists.join(", ") : "-"}`);
   lines.push(`【チケット】 ${TICKET_STATUS_LABELS[event.ticketStatus]}`);
-  lines.push(`【連番者】 ${event.companions.length > 0 ? event.companions.join(", ") : "-"}`);
   lines.push(`【会場マップ】 ${googleMapsUrl(event.venue)}`);
 
   if (event.memo && event.memo.trim()) {

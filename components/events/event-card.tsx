@@ -3,7 +3,7 @@
 import * as React from "react";
 import { useRouter } from "next/navigation";
 import type { Event } from "@prisma/client";
-import { MapPin, Pencil, Trash2, Users, Mic2 } from "lucide-react";
+import { MapPin, Pencil, Trash2 } from "lucide-react";
 
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -53,20 +53,6 @@ export function EventCard({ event, onEdit }: { event: Event; onEdit: () => void 
           <MapPin className="h-3.5 w-3.5" />
           {event.venue}
         </a>
-
-        {event.artists.length > 0 && (
-          <div className="flex items-start gap-1.5 text-sm text-muted-foreground">
-            <Mic2 className="h-3.5 w-3.5 mt-0.5 shrink-0" />
-            <span>{event.artists.join(" / ")}</span>
-          </div>
-        )}
-
-        {event.companions.length > 0 && (
-          <div className="flex items-start gap-1.5 text-sm text-muted-foreground">
-            <Users className="h-3.5 w-3.5 mt-0.5 shrink-0" />
-            <span>{event.companions.join(", ")}</span>
-          </div>
-        )}
 
         {event.memo && (
           <p className="mt-1 line-clamp-2 whitespace-pre-wrap text-sm text-muted-foreground border-t pt-2">
