@@ -1,4 +1,4 @@
-import { Ticket, PartyPopper, CalendarCheck, MapPinned } from "lucide-react";
+import { Ticket, PartyPopper, CalendarCheck, MapPinned, CalendarClock } from "lucide-react";
 
 import { getDashboardStats } from "@/app/actions/stats";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -11,7 +11,7 @@ export const dynamic = "force-dynamic";
 
 export default async function DashboardPage() {
   const stats = await getDashboardStats();
-  const currentYear = new Date().getFullYear();
+  const currentYear = stats.currentYear;
 
   return (
     <div className="space-y-6">
@@ -20,9 +20,10 @@ export default async function DashboardPage() {
         <p className="text-sm text-muted-foreground">これまでの参加記録のサマリーです</p>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
         <KpiCard label="通算参加数" value={stats.totalCount} unit="件" icon={PartyPopper} />
         <KpiCard label={`${currentYear}年の参加数`} value={stats.yearCount} unit="件" icon={CalendarCheck} />
+        <KpiCard label="予定数" value={stats.upcomingCount} unit="件" icon={CalendarClock} />
         <KpiCard label="未購入・申込中" value={stats.pendingTicketCount} unit="件" icon={Ticket} />
         <KpiCard label="訪問ユニーク会場数" value={stats.uniqueVenueCount} unit="会場" icon={MapPinned} />
       </div>
