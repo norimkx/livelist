@@ -24,6 +24,12 @@ npm run dev
 
 http://localhost:3000 でダッシュボード、`/events` でライブ記録一覧を確認できます。
 
+## ログイン
+
+`APP_PASSWORD` に設定した共有パスワードで全ページ(ics 配信を除く)をゲートします。
+未ログインでアクセスすると `/login` にリダイレクトされます。ics カレンダー配信
+(`/api/calendar.ics`) はカレンダーアプリが購読できるよう認証対象外です。
+
 ## ics カレンダー購読
 
 `GET /api/calendar.ics` が参加記録を iCalendar 形式で返します。ダッシュボードの
@@ -35,8 +41,9 @@ http://localhost:3000 でダッシュボード、`/events` でライブ記録一
 
 1. GitHub リポジトリを Railway に接続
 2. PostgreSQL プラグインを追加し、`DATABASE_URL` を Web サービスの環境変数に接続
-3. `railway.json` の設定により Dockerfile ビルドが自動実行されます
-4. コンテナ起動時に `docker-entrypoint.sh` が `prisma migrate deploy` を実行してからアプリを起動します
+3. `APP_PASSWORD` に強力なパスワードを設定
+4. `railway.json` の設定により Dockerfile ビルドが自動実行されます
+5. コンテナ起動時に `docker-entrypoint.sh` が `prisma migrate deploy` を実行してからアプリを起動します
 
 ## ディレクトリ構成
 

@@ -2,9 +2,11 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { CalendarHeart, LayoutDashboard, ListMusic } from "lucide-react";
+import { CalendarHeart, LayoutDashboard, ListMusic, LogOut } from "lucide-react";
 
 import { cn } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
+import { logout } from "@/app/actions/auth";
 
 const links = [
   { href: "/", label: "ダッシュボード", icon: LayoutDashboard },
@@ -13,6 +15,10 @@ const links = [
 
 export function NavBar() {
   const pathname = usePathname();
+
+  if (pathname === "/login") {
+    return null;
+  }
 
   return (
     <header className="sticky top-0 z-40 border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
@@ -40,6 +46,10 @@ export function NavBar() {
               </Link>
             );
           })}
+          <Button variant="ghost" size="sm" onClick={() => logout()}>
+            <LogOut className="h-4 w-4" />
+            <span className="hidden sm:inline">ログアウト</span>
+          </Button>
         </nav>
       </div>
     </header>
