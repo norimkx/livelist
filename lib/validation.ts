@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { isValidTime } from "./time";
+import { toJstMidnightUtc } from "./format";
 
 const optionalTime = z
   .string()
@@ -11,7 +12,9 @@ const optionalTime = z
 
 export const eventFormSchema = z.object({
   title: z.string().trim().min(1, "タイトルを入力してください").max(200),
-  eventDate: z.coerce.date({ errorMap: () => ({ message: "開催日を選択してください" }) }),
+  eventDate: z.coerce
+    .date({ errorMap: () => ({ message: "開催日を選択してください" }) })
+    .transform(toJstMidnightUtc),
   openTime: optionalTime,
   startTime: optionalTime,
   endTime: optionalTime,
