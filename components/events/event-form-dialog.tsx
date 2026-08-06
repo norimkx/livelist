@@ -15,7 +15,6 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { DatePicker } from "@/components/ui/date-picker";
-import { TagInput } from "@/components/ui/tag-input";
 import { AutocompleteInput } from "@/components/ui/autocomplete-input";
 import { Checkbox } from "@/components/ui/checkbox";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
@@ -40,9 +39,7 @@ type FormState = {
   endTime: string;
   isOvernightEnd: boolean;
   venue: string;
-  artists: string[];
   ticketStatus: TicketStatus;
-  companions: string[];
   memo: string;
 };
 
@@ -55,9 +52,7 @@ function emptyForm(): FormState {
     endTime: "",
     isOvernightEnd: false,
     venue: "",
-    artists: [],
     ticketStatus: "NOT_PURCHASED",
-    companions: [],
     memo: "",
   };
 }
@@ -71,9 +66,7 @@ function fromEvent(event: Event): FormState {
     endTime: event.endTime ?? "",
     isOvernightEnd: event.isOvernightEnd,
     venue: event.venue,
-    artists: event.artists,
     ticketStatus: event.ticketStatus,
-    companions: event.companions,
     memo: event.memo ?? "",
   };
 }
@@ -132,9 +125,7 @@ export function EventFormDialog({ open, onOpenChange, event, onSaved }: EventFor
       endTime: form.endTime || null,
       isOvernightEnd: form.isOvernightEnd,
       venue: form.venue,
-      artists: form.artists,
       ticketStatus: form.ticketStatus,
-      companions: form.companions,
       memo: form.memo || null,
     };
 
@@ -236,15 +227,6 @@ export function EventFormDialog({ open, onOpenChange, event, onSaved }: EventFor
           </div>
 
           <div className="space-y-1.5">
-            <Label>出演者（対バン可）</Label>
-            <TagInput
-              value={form.artists}
-              onChange={(artists) => setForm((p) => ({ ...p, artists }))}
-              placeholder="入力してEnterで追加"
-            />
-          </div>
-
-          <div className="space-y-1.5">
             <Label>チケット購入状況</Label>
             <RadioGroup
               value={form.ticketStatus}
@@ -260,15 +242,6 @@ export function EventFormDialog({ open, onOpenChange, event, onSaved }: EventFor
                 </div>
               ))}
             </RadioGroup>
-          </div>
-
-          <div className="space-y-1.5">
-            <Label>連番者</Label>
-            <TagInput
-              value={form.companions}
-              onChange={(companions) => setForm((p) => ({ ...p, companions }))}
-              placeholder="入力してEnterで追加"
-            />
           </div>
 
           <div className="space-y-1.5">
