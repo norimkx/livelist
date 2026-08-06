@@ -1,26 +1,34 @@
 "use server";
 
 import { prisma } from "@/lib/prisma";
+import { toJstMidnightUtc } from "@/lib/format";
 
 export type DashboardStats = {
+  currentYear: number;
   totalCount: number;
   yearCount: number;
   pendingTicketCount: number;
+  upcomingCount: number;
   uniqueVenueCount: number;
   monthlyCounts: { month: string; count: number }[];
   topVenues: { venue: string; count: number }[];
 };
 
 export async function getDashboardStats(): Promise<DashboardStats> {
-  const now = new Date();
-  const currentYear = now.getFullYear();
+  // "Today" (and thus the past/upcoming split below) is derived in JST
+  // regardless of the server process's own timezone, same as eventDate
+  // normalization on write.
+  const today = toJstMidnightUtc(new Date());
+  const currentYear = today.getUTCFullYear();
   const yearStart = new Date(Date.UTC(currentYear, 0, 1));
-  const yearEnd = new Date(Date.UTC(currentYear + 1, 0, 1));
 
-  const [totalCount, yearCount, pendingTicketCount, allEvents] = await Promise.all([
-    prisma.event.count(),
-    prisma.event.count({ where: { eventDate: { gte: yearStart, lt: yearEnd } } }),
+  const [totalCount, yearCount, pendingTicketCount, upcomingCount, allEvents] = await Promise.all([
+    prisma.event.count({ where: { ticketStatus: "PURCHASED", eventDate: { lt: today } } }),
+    prisma.event.count({
+      where: { ticketStatus: "PURCHASED", eventDate: { gte: yearStart, lt: today } },
+    }),
     prisma.event.count({ where: { ticketStatus: { in: ["NOT_PURCHASED", "APPLIED"] } } }),
+    prisma.event.count({ where: { eventDate: { gte: today } } }),
     prisma.event.findMany({ select: { eventDate: true, venue: true } }),
   ]);
 
@@ -52,9 +60,11 @@ export async function getDashboardStats(): Promise<DashboardStats> {
     .slice(0, 5);
 
   return {
+    currentYear,
     totalCount,
     yearCount,
     pendingTicketCount,
+    upcomingCount,
     uniqueVenueCount,
     monthlyCounts,
     topVenues,
