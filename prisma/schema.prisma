@@ -12,6 +12,7 @@ enum TicketStatus {
   APPLIED
   NOT_PURCHASED
   LOST
+  NOT_ATTENDED
 }
 
 model Event {

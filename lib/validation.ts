@@ -20,7 +20,9 @@ export const eventFormSchema = z.object({
   endTime: optionalTime,
   isOvernightEnd: z.boolean().default(false),
   venue: z.string().trim().min(1, "会場名を入力してください").max(200),
-  ticketStatus: z.enum(["PURCHASED", "APPLIED", "NOT_PURCHASED", "LOST"]).default("NOT_PURCHASED"),
+  ticketStatus: z
+    .enum(["PURCHASED", "APPLIED", "NOT_PURCHASED", "LOST", "NOT_ATTENDED"])
+    .default("NOT_PURCHASED"),
   memo: z.string().trim().max(4000).optional().nullable().transform((v) => (v ? v : null)),
 });
 

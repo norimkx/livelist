@@ -4,9 +4,7 @@ import { buildIcsCalendar } from "@/lib/ics";
 export const dynamic = "force-dynamic";
 
 export async function GET() {
-  // Lost lottery entries never happened, so they're excluded from the feed.
   const events = await prisma.event.findMany({
-    where: { ticketStatus: { not: "LOST" } },
     orderBy: { eventDate: "asc" },
   });
 
