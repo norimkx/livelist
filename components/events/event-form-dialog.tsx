@@ -169,7 +169,7 @@ export function EventFormDialog({ open, onOpenChange, event, onSaved }: EventFor
               id="title"
               value={form.title}
               onChange={(e) => setForm((p) => ({ ...p, title: e.target.value }))}
-              placeholder="例: TOUR 2026 〜開花〜"
+              placeholder="タイトルを入力"
             />
             {errors.title && <p className="text-xs text-destructive">{errors.title}</p>}
           </div>
@@ -230,7 +230,7 @@ export function EventFormDialog({ open, onOpenChange, event, onSaved }: EventFor
               value={form.venue}
               onChange={(v) => setForm((p) => ({ ...p, venue: v }))}
               suggestions={venueSuggestions}
-              placeholder="例: 東京ガーデンシアター"
+              placeholder="会場名を入力"
             />
             {errors.venue && <p className="text-xs text-destructive">{errors.venue}</p>}
           </div>
@@ -272,7 +272,7 @@ export function EventFormDialog({ open, onOpenChange, event, onSaved }: EventFor
           </div>
 
           <div className="space-y-1.5">
-            <Label htmlFor="memo">メモ（感想・座席番号など）</Label>
+            <Label htmlFor="memo">メモ</Label>
             <Textarea
               id="memo"
               rows={4}
