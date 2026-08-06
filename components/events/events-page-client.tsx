@@ -58,8 +58,16 @@ export function EventsPageClient({ initialEvents }: { initialEvents: Event[] }) 
     });
 
     list = [...list].sort((a, b) => {
-      const diff = new Date(a.eventDate).getTime() - new Date(b.eventDate).getTime();
-      return sort === "date-asc" ? diff : -diff;
+      const dateDiff = new Date(a.eventDate).getTime() - new Date(b.eventDate).getTime();
+      if (dateDiff !== 0) return sort === "date-asc" ? dateDiff : -dateDiff;
+
+      // Same-day events: order by start time too, direction-matched with the
+      // date sort. Events without a start time always sort last within the day.
+      if (a.startTime === b.startTime) return 0;
+      if (a.startTime === null) return 1;
+      if (b.startTime === null) return -1;
+      const timeDiff = a.startTime < b.startTime ? -1 : 1;
+      return sort === "date-asc" ? timeDiff : -timeDiff;
     });
 
     return list;
