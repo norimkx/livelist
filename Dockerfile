@@ -14,6 +14,9 @@ FROM base AS builder
 WORKDIR /app
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
+# Guards against an empty public/ dir, which git doesn't track and Railway's
+# build context can therefore omit entirely, breaking the runner stage COPY.
+RUN mkdir -p public
 RUN npx prisma generate
 RUN npm run build
 
@@ -35,8 +38,9 @@ COPY --from=builder /app/package.json ./package.json
 
 # The traced standalone bundle only keeps modules imported at runtime; the
 # Prisma CLI (needed for `migrate deploy` at container start) is invoked but
-# never imported, so it has to be copied in explicitly.
-COPY --from=builder /app/node_modules/.bin/prisma ./node_modules/.bin/prisma
+# never imported, so it has to be copied in explicitly. Invoked directly via
+# node in docker-entrypoint.sh rather than through node_modules/.bin/prisma —
+# see that script for why.
 COPY --from=builder /app/node_modules/prisma ./node_modules/prisma
 COPY --from=builder /app/node_modules/@prisma ./node_modules/@prisma
 
