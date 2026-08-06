@@ -1,0 +1,35 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum TicketStatus {
+  PURCHASED
+  APPLIED
+  NOT_PURCHASED
+  LOST
+}
+
+model Event {
+  id             String       @id @default(uuid())
+  title          String
+  eventDate      DateTime
+  openTime       String?
+  startTime      String?
+  endTime        String?
+  isOvernightEnd Boolean      @default(false)
+  venue          String
+  artists        String[]
+  ticketStatus   TicketStatus @default(NOT_PURCHASED)
+  companions     String[]
+  memo           String?
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+
+  @@index([eventDate])
+  @@index([venue])
+}

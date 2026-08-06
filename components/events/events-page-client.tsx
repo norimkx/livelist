@@ -1,0 +1,189 @@
+"use client";
+
+import * as React from "react";
+import { useRouter } from "next/navigation";
+import type { Event, TicketStatus } from "@prisma/client";
+import { Search, Plus, ArrowUpDown } from "lucide-react";
+
+import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { TICKET_STATUS_OPTIONS } from "@/lib/constants";
+import { EventFormDialog } from "@/components/events/event-form-dialog";
+import { EventCard } from "@/components/events/event-card";
+
+type SortOrder = "date-desc" | "date-asc";
+
+const ALL = "__all__";
+
+export function EventsPageClient({ initialEvents }: { initialEvents: Event[] }) {
+  const router = useRouter();
+  const [query, setQuery] = React.useState("");
+  const [year, setYear] = React.useState<string>(ALL);
+  const [month, setMonth] = React.useState<string>(ALL);
+  const [venue, setVenue] = React.useState<string>(ALL);
+  const [ticketStatus, setTicketStatus] = React.useState<string>(ALL);
+  const [sort, setSort] = React.useState<SortOrder>("date-desc");
+  const [formOpen, setFormOpen] = React.useState(false);
+  const [editing, setEditing] = React.useState<Event | null>(null);
+
+  const years = React.useMemo(() => {
+    const set = new Set(initialEvents.map((e) => new Date(e.eventDate).getUTCFullYear()));
+    return Array.from(set).sort((a, b) => b - a);
+  }, [initialEvents]);
+
+  const venues = React.useMemo(() => {
+    return Array.from(new Set(initialEvents.map((e) => e.venue))).sort();
+  }, [initialEvents]);
+
+  const filtered = React.useMemo(() => {
+    const q = query.trim().toLowerCase();
+    let list = initialEvents.filter((e) => {
+      if (q) {
+        const matches =
+          e.title.toLowerCase().includes(q) ||
+          e.venue.toLowerCase().includes(q) ||
+          e.artists.some((a) => a.toLowerCase().includes(q)) ||
+          e.companions.some((c) => c.toLowerCase().includes(q));
+        if (!matches) return false;
+      }
+      const d = new Date(e.eventDate);
+      if (year !== ALL && d.getUTCFullYear() !== Number(year)) return false;
+      if (month !== ALL && d.getUTCMonth() + 1 !== Number(month)) return false;
+      if (venue !== ALL && e.venue !== venue) return false;
+      if (ticketStatus !== ALL && e.ticketStatus !== (ticketStatus as TicketStatus)) return false;
+      return true;
+    });
+
+    list = [...list].sort((a, b) => {
+      const diff = new Date(a.eventDate).getTime() - new Date(b.eventDate).getTime();
+      return sort === "date-asc" ? diff : -diff;
+    });
+
+    return list;
+  }, [initialEvents, query, year, month, venue, ticketStatus, sort]);
+
+  function openCreate() {
+    setEditing(null);
+    setFormOpen(true);
+  }
+
+  function openEdit(event: Event) {
+    setEditing(event);
+    setFormOpen(true);
+  }
+
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="relative flex-1 sm:max-w-sm">
+          <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+          <Input
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="タイトル・会場・アーティスト・連番者で検索"
+            className="pl-8"
+          />
+        </div>
+        <Button onClick={openCreate}>
+          <Plus className="h-4 w-4" />
+          新規登録
+        </Button>
+      </div>
+
+      <div className="flex flex-wrap items-center gap-2">
+        <Select value={year} onValueChange={setYear}>
+          <SelectTrigger className="w-[110px]">
+            <SelectValue placeholder="年度" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value={ALL}>すべての年</SelectItem>
+            {years.map((y) => (
+              <SelectItem key={y} value={String(y)}>
+                {y}年
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+
+        <Select value={month} onValueChange={setMonth}>
+          <SelectTrigger className="w-[100px]">
+            <SelectValue placeholder="月" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value={ALL}>すべての月</SelectItem>
+            {Array.from({ length: 12 }, (_, i) => i + 1).map((m) => (
+              <SelectItem key={m} value={String(m)}>
+                {m}月
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+
+        <Select value={venue} onValueChange={setVenue}>
+          <SelectTrigger className="w-[180px]">
+            <SelectValue placeholder="会場" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value={ALL}>すべての会場</SelectItem>
+            {venues.map((v) => (
+              <SelectItem key={v} value={v}>
+                {v}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+
+        <Select value={ticketStatus} onValueChange={setTicketStatus}>
+          <SelectTrigger className="w-[160px]">
+            <SelectValue placeholder="チケット状況" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value={ALL}>すべての状況</SelectItem>
+            {TICKET_STATUS_OPTIONS.map((opt) => (
+              <SelectItem key={opt.value} value={opt.value}>
+                {opt.label}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={() => setSort((s) => (s === "date-desc" ? "date-asc" : "date-desc"))}
+        >
+          <ArrowUpDown className="h-4 w-4" />
+          {sort === "date-desc" ? "日付 新しい順" : "日付 古い順"}
+        </Button>
+
+        <span className="ml-auto text-sm text-muted-foreground">{filtered.length}件</span>
+      </div>
+
+      {filtered.length === 0 ? (
+        <div className="rounded-lg border border-dashed py-16 text-center text-sm text-muted-foreground">
+          該当するライブ記録がありません
+        </div>
+      ) : (
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          {filtered.map((event) => (
+            <EventCard key={event.id} event={event} onEdit={() => openEdit(event)} />
+          ))}
+        </div>
+      )}
+
+      <EventFormDialog
+        open={formOpen}
+        onOpenChange={setFormOpen}
+        event={editing}
+        onSaved={() => router.refresh()}
+      />
+    </div>
+  );
+}
