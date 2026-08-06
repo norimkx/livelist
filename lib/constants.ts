@@ -1,0 +1,26 @@
+import type { TicketStatus } from "@prisma/client";
+
+export const TICKET_STATUS_LABELS: Record<TicketStatus, string> = {
+  PURCHASED: "購入済み",
+  APPLIED: "抽選申込み済み",
+  NOT_PURCHASED: "未購入",
+  LOST: "落選",
+};
+
+export const TICKET_STATUS_OPTIONS: { value: TicketStatus; label: string }[] = [
+  { value: "PURCHASED", label: TICKET_STATUS_LABELS.PURCHASED },
+  { value: "APPLIED", label: TICKET_STATUS_LABELS.APPLIED },
+  { value: "NOT_PURCHASED", label: TICKET_STATUS_LABELS.NOT_PURCHASED },
+  { value: "LOST", label: TICKET_STATUS_LABELS.LOST },
+];
+
+export const TICKET_STATUS_BADGE_CLASS: Record<TicketStatus, string> = {
+  PURCHASED: "bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-400",
+  APPLIED: "bg-amber-100 text-amber-700 dark:bg-amber-500/15 dark:text-amber-400",
+  NOT_PURCHASED: "bg-slate-100 text-slate-600 dark:bg-slate-500/15 dark:text-slate-400",
+  LOST: "bg-rose-100 text-rose-700 dark:bg-rose-500/15 dark:text-rose-400",
+};
+
+export function googleMapsUrl(venue: string): string {
+  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(venue)}`;
+}

@@ -1,0 +1,55 @@
+import { Ticket, PartyPopper, CalendarCheck, MapPinned } from "lucide-react";
+
+import { getDashboardStats } from "@/app/actions/stats";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { KpiCard } from "@/components/dashboard/kpi-card";
+import { MonthlyBarChart } from "@/components/dashboard/monthly-bar-chart";
+import { TopVenuesChart } from "@/components/dashboard/top-venues-chart";
+import { IcsSubscribeCard } from "@/components/dashboard/ics-subscribe-card";
+
+export const dynamic = "force-dynamic";
+
+export default async function DashboardPage() {
+  const stats = await getDashboardStats();
+  const currentYear = new Date().getFullYear();
+
+  return (
+    <div className="space-y-6">
+      <div>
+        <h1 className="text-2xl font-bold tracking-tight">ダッシュボード</h1>
+        <p className="text-sm text-muted-foreground">これまでの参加記録のサマリーです</p>
+      </div>
+
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <KpiCard label="通算参加数" value={stats.totalCount} unit="件" icon={PartyPopper} />
+        <KpiCard label={`${currentYear}年の参加数`} value={stats.yearCount} unit="件" icon={CalendarCheck} />
+        <KpiCard label="未購入・申込中" value={stats.pendingTicketCount} unit="件" icon={Ticket} />
+        <KpiCard label="訪問ユニーク会場数" value={stats.uniqueVenueCount} unit="会場" icon={MapPinned} />
+      </div>
+
+      <div className="grid gap-4 lg:grid-cols-3">
+        <Card className="lg:col-span-2">
+          <CardHeader>
+            <CardTitle className="text-sm font-semibold text-foreground">
+              月別参加回数（{currentYear}年）
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <MonthlyBarChart data={stats.monthlyCounts} />
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-sm font-semibold text-foreground">会場別 TOP5</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <TopVenuesChart data={stats.topVenues} />
+          </CardContent>
+        </Card>
+      </div>
+
+      <IcsSubscribeCard />
+    </div>
+  );
+}
