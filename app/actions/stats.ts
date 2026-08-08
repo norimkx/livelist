@@ -22,8 +22,7 @@ export async function getDashboardStats(): Promise<DashboardStats> {
   const currentYear = today.getUTCFullYear();
   const yearStart = new Date(Date.UTC(currentYear, 0, 1));
 
-  const [totalCount, yearCount, pendingTicketCount, upcomingCount, allEvents] = await Promise.all([
-    prisma.event.count({ where: { ticketStatus: "PURCHASED", eventDate: { lt: today } } }),
+  const [yearCount, pendingTicketCount, upcomingCount, allEvents] = await Promise.all([
     prisma.event.count({
       where: { ticketStatus: "PURCHASED", eventDate: { gte: yearStart, lt: today } },
     }),
@@ -32,6 +31,7 @@ export async function getDashboardStats(): Promise<DashboardStats> {
     prisma.event.findMany({ select: { eventDate: true, venue: true } }),
   ]);
 
+  const totalCount = allEvents.length;
   const uniqueVenueCount = new Set(allEvents.map((e) => e.venue)).size;
 
   const monthBuckets = new Map<string, number>();
