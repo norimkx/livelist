@@ -38,6 +38,7 @@ export function DatePicker({ value, onChange, placeholder = "日付を選択" }:
         <Calendar
           mode="single"
           selected={value}
+          defaultMonth={value}
           onSelect={(date) => {
             onChange(date);
             setOpen(false);
