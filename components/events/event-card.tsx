@@ -9,6 +9,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { TICKET_STATUS_BADGE_CLASS, TICKET_STATUS_LABELS, googleMapsUrl } from "@/lib/constants";
+import { cn } from "@/lib/utils";
 import { deleteEvent } from "@/app/actions/events";
 import { useToast } from "@/components/ui/toast-provider";
 import { formatEventDate } from "@/lib/format";
@@ -35,11 +36,14 @@ export function EventCard({ event, onEdit }: { event: Event; onEdit: () => void 
     <Card className="flex flex-col">
       <CardContent className="flex flex-1 flex-col gap-2 p-4">
         <div className="flex items-start justify-between gap-2">
-          <div>
+          <div className="min-w-0">
             <p className="text-xs text-muted-foreground">{formatEventDate(event)}</p>
             <h3 className="font-semibold leading-snug">{event.title}</h3>
           </div>
-          <Badge className={TICKET_STATUS_BADGE_CLASS[event.ticketStatus]} variant="outline">
+          <Badge
+            className={cn("shrink-0 whitespace-nowrap", TICKET_STATUS_BADGE_CLASS[event.ticketStatus])}
+            variant="outline"
+          >
             {TICKET_STATUS_LABELS[event.ticketStatus]}
           </Badge>
         </div>
