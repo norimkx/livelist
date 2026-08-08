@@ -6,6 +6,7 @@ import { KpiCard } from "@/components/dashboard/kpi-card";
 import { MonthlyBarChart } from "@/components/dashboard/monthly-bar-chart";
 import { TopVenuesChart } from "@/components/dashboard/top-venues-chart";
 import { IcsSubscribeCard } from "@/components/dashboard/ics-subscribe-card";
+import { UpcomingEventsCard } from "@/components/dashboard/upcoming-events-card";
 
 export const dynamic = "force-dynamic";
 
@@ -28,8 +29,8 @@ export default async function DashboardPage() {
         <KpiCard label="訪問ユニーク会場数" value={stats.uniqueVenueCount} unit="会場" icon={MapPinned} />
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-3">
-        <Card className="lg:col-span-2">
+      <div className="grid gap-4 lg:grid-cols-3 lg:grid-rows-2">
+        <Card className="lg:col-span-2 lg:row-span-2">
           <CardHeader>
             <CardTitle className="text-sm font-semibold text-foreground">
               月別参加回数（{currentYear}年）
@@ -48,6 +49,8 @@ export default async function DashboardPage() {
             <TopVenuesChart data={stats.topVenues} />
           </CardContent>
         </Card>
+
+        <UpcomingEventsCard events={stats.upcomingEvents} />
       </div>
 
       <IcsSubscribeCard />
