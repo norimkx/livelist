@@ -2,7 +2,7 @@ import { createEvents, type DateArray, type EventAttributes } from "ics";
 import { fromZonedTime } from "date-fns-tz";
 import type { Event } from "@prisma/client";
 
-import { TICKET_STATUS_LABELS, googleMapsUrl } from "@/lib/constants";
+import { TICKET_STATUS_LABELS } from "@/lib/constants";
 
 const TIME_ZONE = "Asia/Tokyo";
 const DEFAULT_DURATION_HOURS = 2;
@@ -45,7 +45,6 @@ function buildDescription(event: Event): string {
   lines.push(`【開場/開演/終演】 ${timeParts.join(" / ")}`);
 
   lines.push(`【チケット】 ${TICKET_STATUS_LABELS[event.ticketStatus]}`);
-  lines.push(`【会場マップ】 ${googleMapsUrl(event.venue)}`);
 
   if (event.memo && event.memo.trim()) {
     lines.push("【メモ】");
