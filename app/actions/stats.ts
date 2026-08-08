@@ -1,7 +1,12 @@
 "use server";
 
+import type { Event } from "@prisma/client";
+
 import { prisma } from "@/lib/prisma";
 import { toJstMidnightUtc } from "@/lib/format";
+
+const UPCOMING_WINDOW_DAYS = 7;
+const UPCOMING_MIN_COUNT = 3;
 
 export type DashboardStats = {
   currentYear: number;
@@ -12,6 +17,7 @@ export type DashboardStats = {
   uniqueVenueCount: number;
   monthlyCounts: { month: string; count: number }[];
   topVenues: { venue: string; count: number }[];
+  upcomingEvents: Event[];
 };
 
 export async function getDashboardStats(): Promise<DashboardStats> {
@@ -22,17 +28,29 @@ export async function getDashboardStats(): Promise<DashboardStats> {
   const currentYear = today.getUTCFullYear();
   const yearStart = new Date(Date.UTC(currentYear, 0, 1));
 
-  const [yearCount, pendingTicketCount, upcomingCount, allEvents] = await Promise.all([
+  const [yearCount, pendingTicketCount, upcomingCount, allEvents, upcomingEventsAll] = await Promise.all([
     prisma.event.count({
       where: { ticketStatus: "PURCHASED", eventDate: { gte: yearStart, lt: today } },
     }),
     prisma.event.count({ where: { ticketStatus: { in: ["NOT_PURCHASED", "APPLIED"] } } }),
     prisma.event.count({ where: { eventDate: { gte: today } } }),
     prisma.event.findMany({ select: { eventDate: true, venue: true } }),
+    prisma.event.findMany({
+      where: { eventDate: { gte: today } },
+      orderBy: [{ eventDate: "asc" }, { startTime: "asc" }],
+    }),
   ]);
 
   const totalCount = allEvents.length;
   const uniqueVenueCount = new Set(allEvents.map((e) => e.venue)).size;
+
+  // Show everything happening within the next week, but never fewer than
+  // UPCOMING_MIN_COUNT entries so a quiet week doesn't leave the card empty.
+  const weekCutoff = new Date(today);
+  weekCutoff.setUTCDate(weekCutoff.getUTCDate() + UPCOMING_WINDOW_DAYS);
+  const withinWeek = upcomingEventsAll.filter((e) => e.eventDate < weekCutoff);
+  const upcomingEvents =
+    withinWeek.length >= UPCOMING_MIN_COUNT ? withinWeek : upcomingEventsAll.slice(0, UPCOMING_MIN_COUNT);
 
   const monthBuckets = new Map<string, number>();
   for (let m = 0; m < 12; m++) {
@@ -68,5 +86,6 @@ export async function getDashboardStats(): Promise<DashboardStats> {
     uniqueVenueCount,
     monthlyCounts,
     topVenues,
+    upcomingEvents,
   };
 }
