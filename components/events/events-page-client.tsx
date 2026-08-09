@@ -3,7 +3,7 @@
 import * as React from "react";
 import { useRouter } from "next/navigation";
 import type { Event, TicketStatus } from "@prisma/client";
-import { Search, Plus, ArrowUpDown, CalendarClock } from "lucide-react";
+import { Search, Plus, ArrowUpDown, CalendarClock, LayoutGrid, List, CalendarDays } from "lucide-react";
 
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -16,13 +16,23 @@ import {
 } from "@/components/ui/select";
 import { TICKET_STATUS_OPTIONS } from "@/lib/constants";
 import { toJstMidnightUtc } from "@/lib/format";
+import { cn } from "@/lib/utils";
 import { EventFormDialog } from "@/components/events/event-form-dialog";
 import { EventCard } from "@/components/events/event-card";
+import { EventListView } from "@/components/events/event-list-view";
+import { EventCalendarView } from "@/components/events/event-calendar-view";
 
 type SortOrder = "date-desc" | "date-asc";
+type ViewMode = "calendar" | "list" | "card";
 
 const ALL = "__all__";
 const PENDING_STATUS = "PENDING";
+
+const VIEW_MODE_OPTIONS: { value: ViewMode; label: string; icon: typeof CalendarDays }[] = [
+  { value: "calendar", label: "カレンダー", icon: CalendarDays },
+  { value: "list", label: "一覧", icon: List },
+  { value: "card", label: "カード", icon: LayoutGrid },
+];
 
 export type EventsInitialFilters = {
   year?: string;
@@ -45,6 +55,7 @@ export function EventsPageClient({
   const [ticketStatus, setTicketStatus] = React.useState<string>(initialFilters?.status ?? ALL);
   const [upcomingOnly, setUpcomingOnly] = React.useState(initialFilters?.upcoming ?? false);
   const [sort, setSort] = React.useState<SortOrder>("date-desc");
+  const [viewMode, setViewMode] = React.useState<ViewMode>("calendar");
   const [formOpen, setFormOpen] = React.useState(false);
   const [editing, setEditing] = React.useState<Event | null>(null);
 
@@ -198,13 +209,34 @@ export function EventsPageClient({
           {sort === "date-desc" ? "日付 新しい順" : "日付 古い順"}
         </Button>
 
-        <span className="ml-auto text-sm text-muted-foreground">{filtered.length}件</span>
+        <div className="ml-auto flex items-center gap-2">
+          <span className="text-sm text-muted-foreground">{filtered.length}件</span>
+          <div className="flex rounded-md border p-0.5">
+            {VIEW_MODE_OPTIONS.map(({ value, label, icon: Icon }) => (
+              <Button
+                key={value}
+                type="button"
+                variant="ghost"
+                size="sm"
+                aria-label={label}
+                onClick={() => setViewMode(value)}
+                className={cn("h-7 px-2", viewMode === value && "bg-accent text-accent-foreground")}
+              >
+                <Icon className="h-4 w-4" />
+              </Button>
+            ))}
+          </div>
+        </div>
       </div>
 
-      {filtered.length === 0 ? (
+      {viewMode === "calendar" ? (
+        <EventCalendarView events={filtered} onEdit={openEdit} />
+      ) : filtered.length === 0 ? (
         <div className="rounded-lg border border-dashed py-16 text-center text-sm text-muted-foreground">
           該当するライブ記録がありません
         </div>
+      ) : viewMode === "list" ? (
+        <EventListView events={filtered} onEdit={openEdit} />
       ) : (
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {filtered.map((event) => (
