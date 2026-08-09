@@ -27,10 +27,11 @@ export async function getDashboardStats(): Promise<DashboardStats> {
   const today = toJstMidnightUtc(new Date());
   const currentYear = today.getUTCFullYear();
   const yearStart = new Date(Date.UTC(currentYear, 0, 1));
+  const yearEnd = new Date(Date.UTC(currentYear + 1, 0, 1));
 
   const [yearCount, pendingTicketCount, upcomingCount, allEvents, upcomingEventsAll] = await Promise.all([
     prisma.event.count({
-      where: { ticketStatus: "PURCHASED", eventDate: { gte: yearStart, lt: today } },
+      where: { ticketStatus: "PURCHASED", eventDate: { gte: yearStart, lt: yearEnd } },
     }),
     prisma.event.count({ where: { ticketStatus: { in: ["NOT_PURCHASED", "APPLIED"] } } }),
     prisma.event.count({ where: { eventDate: { gte: today } } }),
