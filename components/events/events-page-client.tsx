@@ -40,6 +40,7 @@ export type EventsInitialFilters = {
   status?: string;
   upcoming?: boolean;
   view?: "list";
+  sort?: SortOrder;
 };
 
 export function EventsPageClient({
@@ -56,7 +57,7 @@ export function EventsPageClient({
   const [venue, setVenue] = React.useState<string>(ALL);
   const [ticketStatus, setTicketStatus] = React.useState<string>(initialFilters?.status ?? ALL);
   const [upcomingOnly, setUpcomingOnly] = React.useState(initialFilters?.upcoming ?? false);
-  const [sort, setSort] = React.useState<SortOrder>("date-desc");
+  const [sort, setSort] = React.useState<SortOrder>(initialFilters?.sort ?? "date-desc");
   const [viewMode, setViewMode] = React.useState<ViewMode>(initialFilters?.view ?? "calendar");
   const [formOpen, setFormOpen] = React.useState(false);
   const [editing, setEditing] = React.useState<Event | null>(null);
