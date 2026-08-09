@@ -53,6 +53,16 @@ export function EventCalendarView({
         map.set(key, [e]);
       }
     }
+    // Always show a day's events earliest-first, independent of the
+    // date-asc/date-desc sort applied to the list/card views.
+    for (const list of map.values()) {
+      list.sort((a, b) => {
+        if (a.startTime === b.startTime) return 0;
+        if (a.startTime === null) return 1;
+        if (b.startTime === null) return -1;
+        return a.startTime < b.startTime ? -1 : 1;
+      });
+    }
     return map;
   }, [events]);
 
