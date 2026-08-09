@@ -6,7 +6,7 @@ import { Pencil, Trash2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { TICKET_STATUS_BADGE_CLASS, TICKET_STATUS_LABELS } from "@/lib/constants";
-import { formatEventDate } from "@/lib/format";
+import { formatEventDateOnly } from "@/lib/format";
 import { useDeleteEvent } from "@/components/events/use-delete-event";
 
 export function EventListView({
@@ -22,7 +22,12 @@ export function EventListView({
     <div className="divide-y rounded-lg border">
       {events.map((event) => (
         <div key={event.id} className="flex items-center gap-3 px-4 py-2.5">
-          <div className="w-32 shrink-0 text-sm text-muted-foreground">{formatEventDate(event)}</div>
+          <div className="w-28 shrink-0 whitespace-nowrap text-left text-sm text-muted-foreground">
+            {formatEventDateOnly(event)}
+          </div>
+          <div className="w-12 shrink-0 text-right text-sm tabular-nums text-muted-foreground">
+            {event.startTime ?? event.openTime ?? ""}
+          </div>
           <div className="min-w-0 flex-1">
             <p className="truncate text-sm font-medium">{event.title}</p>
             <p className="truncate text-xs text-muted-foreground">{event.venue}</p>
