@@ -35,12 +35,13 @@ function ChartTooltip({
 export function MonthlyBarChart({ data }: MonthlyBarChartProps) {
   return (
     <ResponsiveContainer width="100%" height={260}>
-      <BarChart data={data} margin={{ top: 8, right: 8, left: -16, bottom: 0 }} barCategoryGap="20%">
+      <BarChart data={data} margin={{ top: 8, right: 8, left: 0, bottom: 0 }} barCategoryGap="20%">
         <CartesianGrid vertical={false} stroke="var(--chart-grid)" strokeWidth={1} />
         <XAxis
           dataKey="month"
           tickLine={false}
           axisLine={false}
+          interval={0}
           tick={{ fill: "var(--chart-text-secondary)", fontSize: 12 }}
         />
         <YAxis
@@ -48,7 +49,7 @@ export function MonthlyBarChart({ data }: MonthlyBarChartProps) {
           tickLine={false}
           axisLine={false}
           tick={{ fill: "var(--chart-text-secondary)", fontSize: 12 }}
-          width={32}
+          width={28}
         />
         <Tooltip cursor={{ fill: "var(--chart-grid)", opacity: 0.3 }} content={<ChartTooltip />} />
         <Bar dataKey="count" fill="var(--chart-series-1)" radius={[4, 4, 0, 0]} maxBarSize={24} />
