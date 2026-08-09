@@ -3,7 +3,7 @@
 import * as React from "react";
 import { useRouter } from "next/navigation";
 import type { Event, TicketStatus } from "@prisma/client";
-import { Search, Plus, ArrowUpDown } from "lucide-react";
+import { Search, Plus, ArrowUpDown, CalendarClock } from "lucide-react";
 
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -15,20 +15,35 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { TICKET_STATUS_OPTIONS } from "@/lib/constants";
+import { toJstMidnightUtc } from "@/lib/format";
 import { EventFormDialog } from "@/components/events/event-form-dialog";
 import { EventCard } from "@/components/events/event-card";
 
 type SortOrder = "date-desc" | "date-asc";
 
 const ALL = "__all__";
+const PENDING_STATUS = "PENDING";
 
-export function EventsPageClient({ initialEvents }: { initialEvents: Event[] }) {
+export type EventsInitialFilters = {
+  year?: string;
+  status?: string;
+  upcoming?: boolean;
+};
+
+export function EventsPageClient({
+  initialEvents,
+  initialFilters,
+}: {
+  initialEvents: Event[];
+  initialFilters?: EventsInitialFilters;
+}) {
   const router = useRouter();
   const [query, setQuery] = React.useState("");
-  const [year, setYear] = React.useState<string>(ALL);
+  const [year, setYear] = React.useState<string>(initialFilters?.year ?? ALL);
   const [month, setMonth] = React.useState<string>(ALL);
   const [venue, setVenue] = React.useState<string>(ALL);
-  const [ticketStatus, setTicketStatus] = React.useState<string>(ALL);
+  const [ticketStatus, setTicketStatus] = React.useState<string>(initialFilters?.status ?? ALL);
+  const [upcomingOnly, setUpcomingOnly] = React.useState(initialFilters?.upcoming ?? false);
   const [sort, setSort] = React.useState<SortOrder>("date-desc");
   const [formOpen, setFormOpen] = React.useState(false);
   const [editing, setEditing] = React.useState<Event | null>(null);
@@ -44,6 +59,7 @@ export function EventsPageClient({ initialEvents }: { initialEvents: Event[] }) 
 
   const filtered = React.useMemo(() => {
     const q = query.trim().toLowerCase();
+    const today = toJstMidnightUtc(new Date());
     let list = initialEvents.filter((e) => {
       if (q) {
         const matches = e.title.toLowerCase().includes(q) || e.venue.toLowerCase().includes(q);
@@ -53,7 +69,12 @@ export function EventsPageClient({ initialEvents }: { initialEvents: Event[] }) 
       if (year !== ALL && d.getUTCFullYear() !== Number(year)) return false;
       if (month !== ALL && d.getUTCMonth() + 1 !== Number(month)) return false;
       if (venue !== ALL && e.venue !== venue) return false;
-      if (ticketStatus !== ALL && e.ticketStatus !== (ticketStatus as TicketStatus)) return false;
+      if (ticketStatus === PENDING_STATUS) {
+        if (e.ticketStatus !== "NOT_PURCHASED" && e.ticketStatus !== "APPLIED") return false;
+      } else if (ticketStatus !== ALL && e.ticketStatus !== (ticketStatus as TicketStatus)) {
+        return false;
+      }
+      if (upcomingOnly && d < today) return false;
       return true;
     });
 
@@ -71,7 +92,7 @@ export function EventsPageClient({ initialEvents }: { initialEvents: Event[] }) 
     });
 
     return list;
-  }, [initialEvents, query, year, month, venue, ticketStatus, sort]);
+  }, [initialEvents, query, year, month, venue, ticketStatus, upcomingOnly, sort]);
 
   function openCreate() {
     setEditing(null);
@@ -150,6 +171,7 @@ export function EventsPageClient({ initialEvents }: { initialEvents: Event[] }) 
           </SelectTrigger>
           <SelectContent>
             <SelectItem value={ALL}>すべての状況</SelectItem>
+            <SelectItem value={PENDING_STATUS}>未購入・申込中</SelectItem>
             {TICKET_STATUS_OPTIONS.map((opt) => (
               <SelectItem key={opt.value} value={opt.value}>
                 {opt.label}
@@ -157,6 +179,15 @@ export function EventsPageClient({ initialEvents }: { initialEvents: Event[] }) 
             ))}
           </SelectContent>
         </Select>
+
+        <Button
+          variant={upcomingOnly ? "default" : "outline"}
+          size="sm"
+          onClick={() => setUpcomingOnly((v) => !v)}
+        >
+          <CalendarClock className="h-4 w-4" />
+          今後の予定のみ
+        </Button>
 
         <Button
           variant="outline"

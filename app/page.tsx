@@ -22,10 +22,28 @@ export default async function DashboardPage() {
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
-        <KpiCard label="総件数" value={stats.totalCount} unit="件" icon={PartyPopper} />
-        <KpiCard label={`${currentYear}年の参加数`} value={stats.yearCount} unit="件" icon={CalendarCheck} />
-        <KpiCard label="予定数" value={stats.upcomingCount} unit="件" icon={CalendarClock} />
-        <KpiCard label="未購入・申込中" value={stats.pendingTicketCount} unit="件" icon={Ticket} />
+        <KpiCard label="総件数" value={stats.totalCount} unit="件" icon={PartyPopper} href="/events" />
+        <KpiCard
+          label={`${currentYear}年の参加数`}
+          value={stats.yearCount}
+          unit="件"
+          icon={CalendarCheck}
+          href={`/events?year=${currentYear}&status=PURCHASED`}
+        />
+        <KpiCard
+          label="予定数"
+          value={stats.upcomingCount}
+          unit="件"
+          icon={CalendarClock}
+          href="/events?period=upcoming"
+        />
+        <KpiCard
+          label="未購入・申込中"
+          value={stats.pendingTicketCount}
+          unit="件"
+          icon={Ticket}
+          href="/events?status=PENDING"
+        />
         <KpiCard label="訪問ユニーク会場数" value={stats.uniqueVenueCount} unit="会場" icon={MapPinned} />
       </div>
 

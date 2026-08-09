@@ -3,7 +3,11 @@ import { EventsPageClient } from "@/components/events/events-page-client";
 
 export const dynamic = "force-dynamic";
 
-export default async function EventsPage() {
+export default async function EventsPage({
+  searchParams,
+}: {
+  searchParams: { year?: string; status?: string; period?: string };
+}) {
   const events = await listEvents({ sort: "date-desc" });
 
   return (
@@ -14,7 +18,14 @@ export default async function EventsPage() {
           参加したライブ・イベントの記録を検索・絞り込みできます
         </p>
       </div>
-      <EventsPageClient initialEvents={events} />
+      <EventsPageClient
+        initialEvents={events}
+        initialFilters={{
+          year: searchParams.year,
+          status: searchParams.status,
+          upcoming: searchParams.period === "upcoming",
+        }}
+      />
     </div>
   );
 }
