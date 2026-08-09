@@ -1,7 +1,5 @@
 "use client";
 
-import * as React from "react";
-import { useRouter } from "next/navigation";
 import type { Event } from "@prisma/client";
 import { MapPin, Pencil, Trash2 } from "lucide-react";
 
@@ -10,27 +8,12 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { TICKET_STATUS_BADGE_CLASS, TICKET_STATUS_LABELS, googleMapsUrl } from "@/lib/constants";
 import { cn } from "@/lib/utils";
-import { deleteEvent } from "@/app/actions/events";
-import { useToast } from "@/components/ui/toast-provider";
+import { useDeleteEvent } from "@/components/events/use-delete-event";
 import { formatEventDate } from "@/lib/format";
 
 export function EventCard({ event, onEdit }: { event: Event; onEdit: () => void }) {
-  const router = useRouter();
-  const { toast } = useToast();
-  const [deleting, setDeleting] = React.useState(false);
-
-  async function handleDelete() {
-    if (!confirm(`「${event.title}」を削除しますか？`)) return;
-    setDeleting(true);
-    const result = await deleteEvent(event.id);
-    setDeleting(false);
-    if (!result.ok) {
-      toast(result.error, "error");
-      return;
-    }
-    toast("ライブ記録を削除しました", "success");
-    router.refresh();
-  }
+  const { deletingId, handleDelete } = useDeleteEvent();
+  const deleting = deletingId === event.id;
 
   return (
     <Card className="flex flex-col">
@@ -69,7 +52,7 @@ export function EventCard({ event, onEdit }: { event: Event; onEdit: () => void 
             <Pencil className="h-3.5 w-3.5" />
             編集
           </Button>
-          <Button variant="ghost" size="sm" onClick={handleDelete} disabled={deleting}>
+          <Button variant="ghost" size="sm" onClick={() => handleDelete(event)} disabled={deleting}>
             <Trash2 className="h-3.5 w-3.5" />
             削除
           </Button>
