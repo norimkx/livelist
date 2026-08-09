@@ -52,7 +52,7 @@ export default async function DashboardPage() {
         <Card className="lg:col-span-2 lg:row-span-2">
           <CardHeader>
             <CardTitle className="text-sm font-semibold text-foreground">
-              月別参加回数（{currentYear}年）
+              月別参加回数 ({currentYear}年)
             </CardTitle>
           </CardHeader>
           <CardContent>

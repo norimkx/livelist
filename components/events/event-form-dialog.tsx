@@ -211,7 +211,7 @@ export function EventFormDialog({ open, onOpenChange, event, onSaved }: EventFor
               }}
             />
             <Label htmlFor="overnight" className="font-normal text-muted-foreground">
-              終演は翌日（日付跨ぎ）
+              終演は翌日 (日付跨ぎ)
             </Label>
           </div>
 
