@@ -26,8 +26,8 @@ export function KpiCard({ label, value, unit, icon: Icon, className, href, note 
           <p className={cn("text-2xl font-semibold tabular-nums")}>
             {value.toLocaleString()}
             {unit && <span className="ml-0.5 text-sm font-normal text-muted-foreground">{unit}</span>}
+            {note && <span className="ml-1.5 text-xs font-normal text-muted-foreground">{note}</span>}
           </p>
-          {note && <p className="text-xs text-muted-foreground">{note}</p>}
         </div>
       </CardContent>
     </Card>
