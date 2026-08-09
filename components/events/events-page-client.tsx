@@ -30,16 +30,15 @@ const ALL = "__all__";
 const PENDING_STATUS = "PENDING";
 
 const VIEW_MODE_OPTIONS: { value: ViewMode; label: string; icon: typeof CalendarDays }[] = [
-  { value: "calendar", label: "カレンダー", icon: CalendarDays },
   { value: "list", label: "一覧", icon: List },
   { value: "card", label: "カード", icon: LayoutGrid },
+  { value: "calendar", label: "カレンダー", icon: CalendarDays },
 ];
 
 export type EventsInitialFilters = {
   year?: string;
   status?: string;
   upcoming?: boolean;
-  view?: "list";
   sort?: SortOrder;
 };
 
@@ -58,14 +57,14 @@ export function EventsPageClient({
   const [ticketStatus, setTicketStatus] = React.useState<string>(initialFilters?.status ?? ALL);
   const [upcomingOnly, setUpcomingOnly] = React.useState(initialFilters?.upcoming ?? false);
   const [sort, setSort] = React.useState<SortOrder>(initialFilters?.sort ?? "date-desc");
-  const [viewMode, setViewMode] = React.useState<ViewMode>(initialFilters?.view ?? "calendar");
+  const [viewMode, setViewMode] = React.useState<ViewMode>("list");
   const [formOpen, setFormOpen] = React.useState(false);
   const [editing, setEditing] = React.useState<Event | null>(null);
   const isMobile = useIsMobile();
 
   // The list view's columns don't fit a phone-width screen, so it's not a
-  // valid choice on mobile — fall back to card (the closest equivalent) if
-  // a resize lands there, or if the page was reached with ?view=list.
+  // valid choice on mobile — fall back to card (the closest equivalent),
+  // which also covers the default view on first mobile load.
   React.useEffect(() => {
     if (isMobile && viewMode === "list") {
       setViewMode("card");
