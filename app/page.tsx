@@ -28,6 +28,7 @@ export default async function DashboardPage() {
           unit="件"
           icon={PartyPopper}
           href="/events?view=list"
+          note={`(うち実績${stats.pastPurchasedCount}件)`}
         />
         <KpiCard
           label={`${currentYear}年の参加数`}
@@ -43,6 +44,7 @@ export default async function DashboardPage() {
           unit="件"
           icon={CalendarClock}
           href="/events?period=upcoming&view=list"
+          note={`(うち購入済み${stats.upcomingPurchasedCount}件)`}
         />
         <KpiCard
           label="未購入・申込中"

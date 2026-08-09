@@ -11,10 +11,12 @@ const UPCOMING_MIN_COUNT = 3;
 export type DashboardStats = {
   currentYear: number;
   totalCount: number;
+  pastPurchasedCount: number;
   yearCount: number;
   yearUpcomingCount: number;
   pendingTicketCount: number;
   upcomingCount: number;
+  upcomingPurchasedCount: number;
   uniqueVenueCount: number;
   monthlyCounts: { month: string; count: number }[];
   topVenues: { venue: string; count: number }[];
@@ -30,22 +32,34 @@ export async function getDashboardStats(): Promise<DashboardStats> {
   const yearStart = new Date(Date.UTC(currentYear, 0, 1));
   const yearEnd = new Date(Date.UTC(currentYear + 1, 0, 1));
 
-  const [yearCount, yearUpcomingCount, pendingTicketCount, upcomingCount, allEvents, upcomingEventsAll] =
-    await Promise.all([
-      prisma.event.count({
-        where: { ticketStatus: "PURCHASED", eventDate: { gte: yearStart, lt: yearEnd } },
-      }),
-      prisma.event.count({
-        where: { ticketStatus: "PURCHASED", eventDate: { gte: today, lt: yearEnd } },
-      }),
-      prisma.event.count({ where: { ticketStatus: { in: ["NOT_PURCHASED", "APPLIED"] } } }),
-      prisma.event.count({ where: { eventDate: { gte: today } } }),
-      prisma.event.findMany({ select: { eventDate: true, venue: true } }),
-      prisma.event.findMany({
-        where: { eventDate: { gte: today } },
-        orderBy: [{ eventDate: "asc" }, { startTime: "asc" }],
-      }),
-    ]);
+  const [
+    pastPurchasedCount,
+    yearCount,
+    yearUpcomingCount,
+    pendingTicketCount,
+    upcomingCount,
+    upcomingPurchasedCount,
+    allEvents,
+    upcomingEventsAll,
+  ] = await Promise.all([
+    prisma.event.count({
+      where: { ticketStatus: "PURCHASED", eventDate: { lt: today } },
+    }),
+    prisma.event.count({
+      where: { ticketStatus: "PURCHASED", eventDate: { gte: yearStart, lt: yearEnd } },
+    }),
+    prisma.event.count({
+      where: { ticketStatus: "PURCHASED", eventDate: { gte: today, lt: yearEnd } },
+    }),
+    prisma.event.count({ where: { ticketStatus: { in: ["NOT_PURCHASED", "APPLIED"] } } }),
+    prisma.event.count({ where: { eventDate: { gte: today } } }),
+    prisma.event.count({ where: { ticketStatus: "PURCHASED", eventDate: { gte: today } } }),
+    prisma.event.findMany({ select: { eventDate: true, venue: true } }),
+    prisma.event.findMany({
+      where: { eventDate: { gte: today } },
+      orderBy: [{ eventDate: "asc" }, { startTime: "asc" }],
+    }),
+  ]);
 
   const totalCount = allEvents.length;
   const uniqueVenueCount = new Set(allEvents.map((e) => e.venue)).size;
@@ -86,10 +100,12 @@ export async function getDashboardStats(): Promise<DashboardStats> {
   return {
     currentYear,
     totalCount,
+    pastPurchasedCount,
     yearCount,
     yearUpcomingCount,
     pendingTicketCount,
     upcomingCount,
+    upcomingPurchasedCount,
     uniqueVenueCount,
     monthlyCounts,
     topVenues,
