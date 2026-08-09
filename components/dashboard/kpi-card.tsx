@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { LucideIcon } from "lucide-react";
 
 import { Card, CardContent } from "@/components/ui/card";
@@ -9,11 +10,12 @@ type KpiCardProps = {
   unit?: string;
   icon: LucideIcon;
   className?: string;
+  href?: string;
 };
 
-export function KpiCard({ label, value, unit, icon: Icon, className }: KpiCardProps) {
-  return (
-    <Card className={className}>
+export function KpiCard({ label, value, unit, icon: Icon, className, href }: KpiCardProps) {
+  const card = (
+    <Card className={cn(href && "transition-colors hover:bg-accent/50", className)}>
       <CardContent className="flex items-center gap-4 p-5">
         <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
           <Icon className="h-5 w-5" />
@@ -27,5 +29,13 @@ export function KpiCard({ label, value, unit, icon: Icon, className }: KpiCardPr
         </div>
       </CardContent>
     </Card>
+  );
+
+  return href ? (
+    <Link href={href} className="block">
+      {card}
+    </Link>
+  ) : (
+    card
   );
 }
