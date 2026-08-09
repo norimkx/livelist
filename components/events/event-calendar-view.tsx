@@ -139,11 +139,14 @@ export function EventCalendarView({
                     type="button"
                     onClick={() => onEdit(event)}
                     className={cn(
-                      "block w-full truncate rounded px-1 py-0.5 text-left text-[11px] leading-tight hover:opacity-80",
+                      "block w-full rounded px-1 py-0.5 text-left text-[11px] leading-tight hover:opacity-80",
+                      "line-clamp-2 sm:line-clamp-none sm:truncate",
                       TICKET_STATUS_BADGE_CLASS[event.ticketStatus]
                     )}
                   >
-                    {event.startTime && <span className="tabular-nums">{event.startTime} </span>}
+                    {event.startTime && (
+                      <span className="hidden tabular-nums sm:inline">{event.startTime} </span>
+                    )}
                     {event.title}
                   </button>
                 ))}
