@@ -25,7 +25,7 @@ export function EventListView({
           <div className="w-28 shrink-0 whitespace-nowrap text-left text-sm text-muted-foreground">
             {formatEventDateOnly(event)}
           </div>
-          <div className="w-12 shrink-0 text-right text-sm tabular-nums text-muted-foreground">
+          <div className="w-12 shrink-0 text-center text-sm tabular-nums text-muted-foreground">
             {event.startTime ?? event.openTime ?? ""}
           </div>
           <div className="min-w-0 flex-1">
