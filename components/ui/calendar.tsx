@@ -9,16 +9,26 @@ import { buttonVariants } from "@/components/ui/button";
 
 export type CalendarProps = React.ComponentProps<typeof DayPicker>;
 
+const CALENDAR_YEAR_RANGE = 15;
+
 function Calendar({ className, classNames, showOutsideDays = true, ...props }: CalendarProps) {
+  const currentYear = new Date().getFullYear();
+
   return (
     <DayPicker
       showOutsideDays={showOutsideDays}
+      captionLayout="dropdown-buttons"
+      fromYear={currentYear - CALENDAR_YEAR_RANGE}
+      toYear={currentYear + CALENDAR_YEAR_RANGE}
       className={cn("p-3", className)}
       classNames={{
         months: "flex flex-col sm:flex-row space-y-4 sm:space-x-4 sm:space-y-0",
         month: "space-y-4",
-        caption: "flex justify-center pt-1 relative items-center",
-        caption_label: "text-sm font-medium",
+        caption: "flex justify-center gap-1 pt-1 relative items-center",
+        caption_label: "hidden",
+        caption_dropdowns: "flex items-center gap-1",
+        dropdown: "h-7 rounded-md border border-input bg-background px-1 text-sm shadow-sm focus:outline-none focus:ring-1 focus:ring-ring",
+        vhidden: "sr-only",
         nav: "space-x-1 flex items-center",
         nav_button: cn(
           buttonVariants({ variant: "outline" }),
