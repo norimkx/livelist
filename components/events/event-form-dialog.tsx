@@ -158,7 +158,15 @@ export function EventFormDialog({ open, onOpenChange, event, onSaved }: EventFor
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-xl">
+      <DialogContent
+        className="sm:max-w-xl"
+        onOpenAutoFocus={(e) => {
+          // Editing an existing record is often just to view its details
+          // (e.g. on mobile), so don't pop the keyboard open on the title
+          // field the way we do for a brand-new entry.
+          if (event) e.preventDefault();
+        }}
+      >
         <DialogHeader>
           <DialogTitle>{event ? "ライブ記録を編集" : "ライブ記録を登録"}</DialogTitle>
         </DialogHeader>
