@@ -80,19 +80,28 @@ export function EventFormDialog({ open, onOpenChange, event, onSaved }: EventFor
   // Tracks whether the overnight checkbox was set by the user directly,
   // so auto-derivation from start/end times doesn't clobber their choice.
   const overnightTouchedRef = React.useRef(false);
+  // Tracks whether the end time is still "auto" (empty, or last set by our
+  // own 2-hours-after-start default) vs. set by the user directly. Keeping
+  // this separate from `form.endTime` itself matters because a <input
+  // type="time"> fires onChange on every keystroke, including intermediate
+  // states like "17:03" while the user is still typing "17:30" — if we only
+  // checked "is endTime currently empty", that first auto-filled value would
+  // block every later re-fill for the rest of the keystrokes.
+  const endTimeAutoRef = React.useRef(true);
 
   React.useEffect(() => {
     if (open) {
       setForm(event ? fromEvent(event) : emptyForm());
       setErrors({});
       overnightTouchedRef.current = false;
+      endTimeAutoRef.current = !event?.endTime;
       listVenueSuggestions().then(setVenueSuggestions);
     }
   }, [open, event]);
 
   function handleStartTimeChange(next: string) {
     setForm((prev) => {
-      const shouldAutofillEnd = isValidTime(next) && !prev.endTime;
+      const shouldAutofillEnd = isValidTime(next) && endTimeAutoRef.current;
       const nextEnd = shouldAutofillEnd ? defaultEndTime(next) : prev.endTime;
       const nextOvernight =
         !overnightTouchedRef.current && isValidTime(next) && isValidTime(nextEnd)
@@ -103,6 +112,7 @@ export function EventFormDialog({ open, onOpenChange, event, onSaved }: EventFor
   }
 
   function handleEndTimeChange(next: string) {
+    endTimeAutoRef.current = false;
     setForm((prev) => {
       const nextOvernight =
         !overnightTouchedRef.current && isValidTime(prev.startTime) && isValidTime(next)
