@@ -8,7 +8,7 @@ import { formatEventDate } from "@/lib/format";
 
 export function UpcomingEventsCard({ events }: { events: Event[] }) {
   return (
-    <Card>
+    <Card className="min-w-0">
       <CardHeader>
         <CardTitle className="text-sm font-semibold text-foreground">直近の予定</CardTitle>
       </CardHeader>
