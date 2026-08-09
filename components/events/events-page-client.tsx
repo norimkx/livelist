@@ -21,6 +21,7 @@ import { EventFormDialog } from "@/components/events/event-form-dialog";
 import { EventCard } from "@/components/events/event-card";
 import { EventListView } from "@/components/events/event-list-view";
 import { EventCalendarView } from "@/components/events/event-calendar-view";
+import { useIsMobile } from "@/components/events/use-is-mobile";
 
 type SortOrder = "date-desc" | "date-asc";
 type ViewMode = "calendar" | "list" | "card";
@@ -58,6 +59,20 @@ export function EventsPageClient({
   const [viewMode, setViewMode] = React.useState<ViewMode>("calendar");
   const [formOpen, setFormOpen] = React.useState(false);
   const [editing, setEditing] = React.useState<Event | null>(null);
+  const isMobile = useIsMobile();
+
+  // The list view's columns don't fit a phone-width screen, so it's not a
+  // valid choice on mobile — fall back to calendar if a resize lands there.
+  React.useEffect(() => {
+    if (isMobile && viewMode === "list") {
+      setViewMode("calendar");
+    }
+  }, [isMobile, viewMode]);
+
+  const visibleViewModeOptions = isMobile
+    ? VIEW_MODE_OPTIONS.filter((opt) => opt.value !== "list")
+    : VIEW_MODE_OPTIONS;
+  const effectiveViewMode = isMobile && viewMode === "list" ? "calendar" : viewMode;
 
   const years = React.useMemo(() => {
     const set = new Set(initialEvents.map((e) => new Date(e.eventDate).getUTCFullYear()));
@@ -212,7 +227,7 @@ export function EventsPageClient({
         <div className="ml-auto flex items-center gap-2">
           <span className="text-sm text-muted-foreground">{filtered.length}件</span>
           <div className="flex rounded-md border p-0.5">
-            {VIEW_MODE_OPTIONS.map(({ value, label, icon: Icon }) => (
+            {visibleViewModeOptions.map(({ value, label, icon: Icon }) => (
               <Button
                 key={value}
                 type="button"
@@ -220,7 +235,7 @@ export function EventsPageClient({
                 size="sm"
                 aria-label={label}
                 onClick={() => setViewMode(value)}
-                className={cn("h-7 px-2", viewMode === value && "bg-accent text-accent-foreground")}
+                className={cn("h-7 px-2", effectiveViewMode === value && "bg-accent text-accent-foreground")}
               >
                 <Icon className="h-4 w-4" />
               </Button>
@@ -229,13 +244,13 @@ export function EventsPageClient({
         </div>
       </div>
 
-      {viewMode === "calendar" ? (
+      {effectiveViewMode === "calendar" ? (
         <EventCalendarView events={filtered} onEdit={openEdit} />
       ) : filtered.length === 0 ? (
         <div className="rounded-lg border border-dashed py-16 text-center text-sm text-muted-foreground">
           該当するライブ記録がありません
         </div>
-      ) : viewMode === "list" ? (
+      ) : effectiveViewMode === "list" ? (
         <EventListView events={filtered} onEdit={openEdit} />
       ) : (
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
