@@ -25,11 +25,15 @@ export function toJstMidnightUtc(date: Date): Date {
 }
 
 /** eventDate is stored as a UTC-midnight date representing a JST calendar day. */
-export function formatEventDate(event: Pick<Event, "eventDate" | "startTime" | "openTime">): string {
+export function formatEventDateOnly(event: Pick<Event, "eventDate">): string {
   const d = new Date(event.eventDate);
-  const dateStr = format(new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate())), "yyyy/M/d(E)", {
+  return format(new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate())), "yyyy/M/d(E)", {
     locale: ja,
   });
+}
+
+export function formatEventDate(event: Pick<Event, "eventDate" | "startTime" | "openTime">): string {
+  const dateStr = formatEventDateOnly(event);
   const timeStr = event.startTime ?? event.openTime;
   return timeStr ? `${dateStr} ${timeStr}` : dateStr;
 }
