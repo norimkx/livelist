@@ -27,7 +27,7 @@ export default async function DashboardPage() {
           value={stats.totalCount}
           unit="件"
           icon={PartyPopper}
-          href="/events?view=list"
+          href="/events"
           note={`(うち実績${stats.pastPurchasedCount}件)`}
         />
         <KpiCard
@@ -35,7 +35,7 @@ export default async function DashboardPage() {
           value={stats.yearCount}
           unit="件"
           icon={CalendarCheck}
-          href={`/events?year=${currentYear}&status=PURCHASED&view=list&sort=asc`}
+          href={`/events?year=${currentYear}&status=PURCHASED&sort=asc`}
           note={`(うち予定${stats.yearUpcomingCount}件)`}
         />
         <KpiCard
@@ -43,7 +43,7 @@ export default async function DashboardPage() {
           value={stats.upcomingCount}
           unit="件"
           icon={CalendarClock}
-          href="/events?period=upcoming&view=list&sort=asc"
+          href="/events?period=upcoming&sort=asc"
           note={`(うち購入済み${stats.upcomingPurchasedCount}件)`}
         />
         <KpiCard
@@ -51,7 +51,7 @@ export default async function DashboardPage() {
           value={stats.pendingTicketCount}
           unit="件"
           icon={Ticket}
-          href="/events?status=PENDING&view=list&sort=asc"
+          href="/events?status=PENDING&sort=asc"
         />
         <KpiCard label="訪問ユニーク会場数" value={stats.uniqueVenueCount} unit="会場" icon={MapPinned} />
       </div>
