@@ -152,8 +152,8 @@ export function EventsPageClient({
 
       <div className="flex flex-wrap items-center gap-2">
         <Select value={year} onValueChange={setYear}>
-          <SelectTrigger className="w-[110px]">
-            <SelectValue placeholder="年度" />
+          <SelectTrigger className="w-fit">
+            <SelectValue placeholder="年" />
           </SelectTrigger>
           <SelectContent>
             <SelectItem value={ALL}>すべての年</SelectItem>
@@ -166,7 +166,7 @@ export function EventsPageClient({
         </Select>
 
         <Select value={month} onValueChange={setMonth}>
-          <SelectTrigger className="w-[100px]">
+          <SelectTrigger className="w-fit">
             <SelectValue placeholder="月" />
           </SelectTrigger>
           <SelectContent>
