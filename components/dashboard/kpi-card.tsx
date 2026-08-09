@@ -11,9 +11,10 @@ type KpiCardProps = {
   icon: LucideIcon;
   className?: string;
   href?: string;
+  note?: string;
 };
 
-export function KpiCard({ label, value, unit, icon: Icon, className, href }: KpiCardProps) {
+export function KpiCard({ label, value, unit, icon: Icon, className, href, note }: KpiCardProps) {
   const card = (
     <Card className={cn(href && "transition-colors hover:bg-accent/50", className)}>
       <CardContent className="flex items-center gap-4 p-5">
@@ -26,6 +27,7 @@ export function KpiCard({ label, value, unit, icon: Icon, className, href }: Kpi
             {value.toLocaleString()}
             {unit && <span className="ml-0.5 text-sm font-normal text-muted-foreground">{unit}</span>}
           </p>
+          {note && <p className="text-xs text-muted-foreground">{note}</p>}
         </div>
       </CardContent>
     </Card>

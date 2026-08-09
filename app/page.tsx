@@ -29,6 +29,7 @@ export default async function DashboardPage() {
           unit="件"
           icon={CalendarCheck}
           href={`/events?year=${currentYear}&status=PURCHASED`}
+          note={`(うち予定${stats.yearUpcomingCount}件)`}
         />
         <KpiCard
           label="予定数"

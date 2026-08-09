@@ -12,6 +12,7 @@ export type DashboardStats = {
   currentYear: number;
   totalCount: number;
   yearCount: number;
+  yearUpcomingCount: number;
   pendingTicketCount: number;
   upcomingCount: number;
   uniqueVenueCount: number;
@@ -29,18 +30,22 @@ export async function getDashboardStats(): Promise<DashboardStats> {
   const yearStart = new Date(Date.UTC(currentYear, 0, 1));
   const yearEnd = new Date(Date.UTC(currentYear + 1, 0, 1));
 
-  const [yearCount, pendingTicketCount, upcomingCount, allEvents, upcomingEventsAll] = await Promise.all([
-    prisma.event.count({
-      where: { ticketStatus: "PURCHASED", eventDate: { gte: yearStart, lt: yearEnd } },
-    }),
-    prisma.event.count({ where: { ticketStatus: { in: ["NOT_PURCHASED", "APPLIED"] } } }),
-    prisma.event.count({ where: { eventDate: { gte: today } } }),
-    prisma.event.findMany({ select: { eventDate: true, venue: true } }),
-    prisma.event.findMany({
-      where: { eventDate: { gte: today } },
-      orderBy: [{ eventDate: "asc" }, { startTime: "asc" }],
-    }),
-  ]);
+  const [yearCount, yearUpcomingCount, pendingTicketCount, upcomingCount, allEvents, upcomingEventsAll] =
+    await Promise.all([
+      prisma.event.count({
+        where: { ticketStatus: "PURCHASED", eventDate: { gte: yearStart, lt: yearEnd } },
+      }),
+      prisma.event.count({
+        where: { ticketStatus: "PURCHASED", eventDate: { gte: today, lt: yearEnd } },
+      }),
+      prisma.event.count({ where: { ticketStatus: { in: ["NOT_PURCHASED", "APPLIED"] } } }),
+      prisma.event.count({ where: { eventDate: { gte: today } } }),
+      prisma.event.findMany({ select: { eventDate: true, venue: true } }),
+      prisma.event.findMany({
+        where: { eventDate: { gte: today } },
+        orderBy: [{ eventDate: "asc" }, { startTime: "asc" }],
+      }),
+    ]);
 
   const totalCount = allEvents.length;
   const uniqueVenueCount = new Set(allEvents.map((e) => e.venue)).size;
@@ -82,6 +87,7 @@ export async function getDashboardStats(): Promise<DashboardStats> {
     currentYear,
     totalCount,
     yearCount,
+    yearUpcomingCount,
     pendingTicketCount,
     upcomingCount,
     uniqueVenueCount,
