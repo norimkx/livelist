@@ -39,6 +39,7 @@ export type EventsInitialFilters = {
   year?: string;
   status?: string;
   upcoming?: boolean;
+  view?: "list";
 };
 
 export function EventsPageClient({
@@ -56,23 +57,24 @@ export function EventsPageClient({
   const [ticketStatus, setTicketStatus] = React.useState<string>(initialFilters?.status ?? ALL);
   const [upcomingOnly, setUpcomingOnly] = React.useState(initialFilters?.upcoming ?? false);
   const [sort, setSort] = React.useState<SortOrder>("date-desc");
-  const [viewMode, setViewMode] = React.useState<ViewMode>("calendar");
+  const [viewMode, setViewMode] = React.useState<ViewMode>(initialFilters?.view ?? "calendar");
   const [formOpen, setFormOpen] = React.useState(false);
   const [editing, setEditing] = React.useState<Event | null>(null);
   const isMobile = useIsMobile();
 
   // The list view's columns don't fit a phone-width screen, so it's not a
-  // valid choice on mobile — fall back to calendar if a resize lands there.
+  // valid choice on mobile — fall back to card (the closest equivalent) if
+  // a resize lands there, or if the page was reached with ?view=list.
   React.useEffect(() => {
     if (isMobile && viewMode === "list") {
-      setViewMode("calendar");
+      setViewMode("card");
     }
   }, [isMobile, viewMode]);
 
   const visibleViewModeOptions = isMobile
     ? VIEW_MODE_OPTIONS.filter((opt) => opt.value !== "list")
     : VIEW_MODE_OPTIONS;
-  const effectiveViewMode = isMobile && viewMode === "list" ? "calendar" : viewMode;
+  const effectiveViewMode = isMobile && viewMode === "list" ? "card" : viewMode;
 
   const years = React.useMemo(() => {
     const set = new Set(initialEvents.map((e) => new Date(e.eventDate).getUTCFullYear()));
