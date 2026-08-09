@@ -49,7 +49,7 @@ export default async function DashboardPage() {
       </div>
 
       <div className="grid gap-4 lg:grid-cols-3 lg:grid-rows-2">
-        <Card className="lg:col-span-2 lg:row-span-2">
+        <Card className="min-w-0 lg:col-span-2 lg:row-span-2">
           <CardHeader>
             <CardTitle className="text-sm font-semibold text-foreground">
               月別参加回数 ({currentYear}年)
@@ -60,7 +60,7 @@ export default async function DashboardPage() {
           </CardContent>
         </Card>
 
-        <Card>
+        <Card className="min-w-0">
           <CardHeader>
             <CardTitle className="text-sm font-semibold text-foreground">会場別 TOP5</CardTitle>
           </CardHeader>
