@@ -19,7 +19,6 @@ export type DashboardStats = {
   upcomingPurchasedCount: number;
   uniqueVenueCount: number;
   monthlyCounts: { month: string; count: number }[];
-  topVenues: { venue: string; count: number }[];
   upcomingEvents: Event[];
 };
 
@@ -88,15 +87,6 @@ export async function getDashboardStats(): Promise<DashboardStats> {
     count,
   }));
 
-  const venueCounts = new Map<string, number>();
-  for (const e of allEvents) {
-    venueCounts.set(e.venue, (venueCounts.get(e.venue) ?? 0) + 1);
-  }
-  const topVenues = Array.from(venueCounts.entries())
-    .map(([venue, count]) => ({ venue, count }))
-    .sort((a, b) => b.count - a.count)
-    .slice(0, 5);
-
   return {
     currentYear,
     totalCount,
@@ -108,7 +98,6 @@ export async function getDashboardStats(): Promise<DashboardStats> {
     upcomingPurchasedCount,
     uniqueVenueCount,
     monthlyCounts,
-    topVenues,
     upcomingEvents,
   };
 }
