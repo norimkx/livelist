@@ -190,9 +190,9 @@ export function RecapPageClient({ purchasedEvents }: { purchasedEvents: Event[] 
           <CardContent>
             <table className="w-full text-sm">
               <tbody className="divide-y">
-                {topVenues.map((v, i) => (
+                {topVenues.map((v) => (
                   <tr key={v.venue}>
-                    <td className="py-1.5 pr-2 text-muted-foreground">{i + 1}</td>
+                    <td className="py-1.5 pr-2 text-muted-foreground">{v.rank}</td>
                     <td className="truncate py-1.5">{v.venue}</td>
                     <td className="py-1.5 pl-2 text-right tabular-nums">{v.count}件</td>
                   </tr>

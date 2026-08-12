@@ -79,22 +79,36 @@ export function buildMonthlyCounts(
 }
 
 /**
- * Ranks venues by event count, descending, keeping the top `limit` — plus any
- * venues tied with the `limit`-th place count, so ties at the cutoff are
- * never split (e.g. counts 5,4,3,3,3,3,2 with limit=5 returns all six 3+).
+ * Ranks venues (visited more than once) by event count, descending, keeping
+ * the top `limit` — plus any venues tied with the `limit`-th place count, so
+ * ties at the cutoff are never split (e.g. counts 5,4,3,3,3,3,2 with limit=5
+ * returns all six 3+). Ties are broken by venue name, ascending. `rank` is a
+ * dense rank (equal counts share a rank; the next distinct count follows
+ * immediately, e.g. counts 5,5,4,4,3 → ranks 1,1,2,2,3).
  */
 export function buildTopVenues(
   events: Pick<Event, "venue">[],
   limit = 5
-): { venue: string; count: number }[] {
+): { venue: string; count: number; rank: number }[] {
   const counts = new Map<string, number>();
   for (const e of events) counts.set(e.venue, (counts.get(e.venue) ?? 0) + 1);
+
   const sorted = Array.from(counts.entries())
     .map(([venue, count]) => ({ venue, count }))
-    .sort((a, b) => b.count - a.count);
-  if (sorted.length <= limit) return sorted;
-  const threshold = sorted[limit - 1].count;
-  return sorted.filter((v) => v.count >= threshold);
+    .filter((v) => v.count > 1)
+    .sort((a, b) => b.count - a.count || a.venue.localeCompare(b.venue, "ja"));
+
+  const limited = sorted.length <= limit ? sorted : sorted.filter((v) => v.count >= sorted[limit - 1].count);
+
+  let rank = 0;
+  let prevCount: number | null = null;
+  return limited.map((v) => {
+    if (v.count !== prevCount) {
+      rank += 1;
+      prevCount = v.count;
+    }
+    return { ...v, rank };
+  });
 }
 
 // --- Image export layout ---------------------------------------------------
