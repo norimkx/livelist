@@ -1,0 +1,46 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## What this is
+
+LiveList — a Japanese-language web app for tracking live-event/concert attendance. Next.js 14 (App Router, TypeScript) + Prisma/PostgreSQL, deployed to Railway via Docker. UI text, labels, and commit-adjacent content are in Japanese; keep new user-facing strings in Japanese for consistency.
+
+## Commands
+
+```bash
+npm run dev              # start dev server (localhost:3000)
+npm run build             # production build
+npm run lint               # next lint
+
+npx prisma migrate dev --name <name>   # create/apply a migration locally
+npx prisma generate                     # regenerate the Prisma client after schema changes
+npm run prisma:deploy                   # apply pending migrations (used in docker-entrypoint.sh)
+npm run prisma:seed                     # seed sample data (prisma/seed.ts)
+```
+
+There is no test suite/framework configured in this repo (no jest/vitest, no `test` script). `next lint` and `tsc` (via `npm run build` or an editor) are the available correctness checks.
+
+Local setup requires a running PostgreSQL instance with `DATABASE_URL` set in `.env` (copy from `.env.example`), plus `APP_PASSWORD` for the login gate.
+
+## Architecture
+
+**Auth**: a single shared password (`APP_PASSWORD` env var), not per-user accounts. `middleware.ts` gates every route except `/login` and `/api/calendar.ics` (which must stay open since calendar apps subscribe to it without an interactive login). The session is a deterministic HMAC-SHA256 token (`lib/auth.ts`, `createSessionToken`/`isValidSessionToken`) computed from `APP_PASSWORD` via Web Crypto (not `node:crypto`) so the same code runs in both the Edge middleware runtime and normal server code. No session store — rotating `APP_PASSWORD` invalidates all existing cookies automatically.
+
+**Date/time model** — the trickiest invariant in the codebase, used consistently across stats, filtering, ics export, and the calendar view:
+- `eventDate` is stored as a `DateTime` but always normalized to **UTC-midnight representing the JST calendar day** (see `toJstMidnightUtc` in `lib/format.ts`, applied in `lib/validation.ts`'s zod transform on write). Read code should treat `eventDate`'s UTC Y/M/D components as the actual JST calendar date — never apply further timezone conversion to it.
+- `openTime`/`startTime`/`endTime` are separate plain `"HH:mm"` strings (`lib/time.ts`), not combined into `eventDate`, because an event's end can cross midnight (`isOvernightEnd` boolean flags this). `lib/time.ts` has the HH:mm arithmetic helpers (`addHoursToTime`, `isOvernight`, `defaultEndTime`).
+- "Today" for any JST-based comparison (upcoming/past splits, dashboard stats) must go through `toJstMidnightUtc(new Date())`, not a raw `new Date()`, or comparisons will be off near JST midnight when the server runs in UTC.
+- ics export (`lib/ics.ts`) reconstructs real UTC instants from the JST wall-clock date + HH:mm time via `date-fns-tz`'s `fromZonedTime`, separately from the storage-side invariant above.
+
+**Data layer**: single `Event` model (`prisma/schema.prisma`) — no other tables (auth has no user table, it's a shared password). All mutations go through Server Actions in `app/actions/` (`events.ts`, `stats.ts`, `auth.ts`), not API routes; `app/api/calendar.ics/route.ts` is the only real API route, needed because it's an external subscription URL rather than a client fetch. Server actions return a discriminated `ActionResult<T>` (`{ok: true, data}` / `{ok: false, error, fieldErrors?}`) rather than throwing, and call `revalidatePath("/")` + `revalidatePath("/events")` after writes.
+
+**Validation**: `lib/validation.ts`'s `eventFormSchema` (zod) is the single source of truth for event input shape, shared between the client form and server actions. Its `eventDate` transform is where the JST-midnight normalization happens.
+
+**Events page filter/view architecture** (`components/events/events-page-client.tsx`): a client component holding all filter/sort/view state (`useState`, optionally seeded from `initialFilters` passed down from the `/events` Server Component via URL search params — see `app/events/page.tsx`). Filtering and sorting happen client-side over a full `initialEvents` array fetched once server-side, not via re-fetching per filter change. Three view modes — list, card, calendar — with list disabled on mobile (`components/events/use-is-mobile.ts`, a `matchMedia`-based hook) since its columns don't fit narrow screens; a `PENDING_STATUS` pseudo ticket-status value represents the combined `NOT_PURCHASED`/`APPLIED` filter exposed in the UI. `components/events/event-calendar-view.tsx` is a hand-built month grid (not react-day-picker) using the same UTC-date-arithmetic invariant as the rest of the app.
+
+**Dashboard KPIs** (`app/actions/stats.ts`, consumed by `app/page.tsx`): each KPI card's displayed count and its click-through `href` filter must stay in sync (e.g. "yyyy年の参加数" counts the whole year, not just past events, because that's what its link filters to) — when changing one, check the other. `components/dashboard/kpi-card.tsx` supports an optional `href` (wraps the card in a link) and inline `note` (secondary count shown beside the value, not stacked below it, to keep card heights uniform).
+
+**Shared UI primitives** (`components/ui/`): shadcn/ui-style components built on Radix primitives + `cn()` (`lib/utils.ts`, `clsx` + `tailwind-merge` — safe to pass conflicting Tailwind classes, the last one wins). `components/ui/calendar.tsx` wraps react-day-picker v8; enabling year/month dropdown navigation requires passing both `fromYear`/`toYear` (react-day-picker silently falls back to plain button navigation if only one bound or `captionLayout` is set without both).
+
+**Deploy**: multi-stage Dockerfile building a Next.js `standalone` output; `docker-entrypoint.sh` runs `prisma migrate deploy` before starting the server (invoked as `node node_modules/prisma/build/index.js` directly, not via the `.bin/prisma` symlink, because the symlink's `__dirname` resolution breaks after the cross-stage copy). Railway config (`railway.json`) points at the Dockerfile build.
