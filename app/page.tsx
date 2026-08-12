@@ -1,9 +1,8 @@
 import { Ticket, PartyPopper, CalendarCheck, MapPinned, CalendarClock } from "lucide-react";
 
 import { getDashboardStats } from "@/app/actions/stats";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { KpiCard } from "@/components/dashboard/kpi-card";
-import { MonthlyBarChart } from "@/components/dashboard/monthly-bar-chart";
+import { MonthlyStatusChartCard } from "@/components/dashboard/monthly-status-chart-card";
 import { IcsSubscribeCard } from "@/components/dashboard/ics-subscribe-card";
 import { UpcomingEventsCard } from "@/components/dashboard/upcoming-events-card";
 
@@ -56,16 +55,7 @@ export default async function DashboardPage() {
       </div>
 
       <div className="grid gap-4 lg:grid-cols-3">
-        <Card className="min-w-0 lg:col-span-2">
-          <CardHeader>
-            <CardTitle className="text-sm font-semibold text-foreground">
-              月別参加回数 ({currentYear}年)
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <MonthlyBarChart data={stats.monthlyCounts} />
-          </CardContent>
-        </Card>
+        <MonthlyStatusChartCard dataByYear={stats.monthlyStatusCountsByYear} initialYear={currentYear} />
 
         <UpcomingEventsCard events={stats.upcomingEvents} />
       </div>

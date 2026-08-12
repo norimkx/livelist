@@ -24,6 +24,14 @@ export const TICKET_STATUS_BADGE_CLASS: Record<TicketStatus, string> = {
   NOT_ATTENDED: "bg-slate-100 text-slate-500 dark:bg-slate-500/15 dark:text-slate-500",
 };
 
+export const TICKET_STATUS_CHART_COLOR_VAR: Record<TicketStatus, string> = {
+  PURCHASED: "var(--chart-series-1)",
+  APPLIED: "var(--chart-series-2)",
+  NOT_PURCHASED: "var(--chart-series-3)",
+  LOST: "var(--chart-series-4)",
+  NOT_ATTENDED: "var(--chart-series-5)",
+};
+
 export function googleMapsUrl(venue: string): string {
   return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(venue)}`;
 }

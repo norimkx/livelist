@@ -30,6 +30,10 @@
     --chart-text-secondary: #52514e;
     --chart-grid: #e5e4df;
     --chart-series-1: #2a78d6;
+    --chart-series-2: #eb6834;
+    --chart-series-3: #1baf7a;
+    --chart-series-4: #eda100;
+    --chart-series-5: #e87ba4;
   }
 
   @media (prefers-color-scheme: dark) {
@@ -59,6 +63,10 @@
       --chart-text-secondary: #c3c2b7;
       --chart-grid: #33322f;
       --chart-series-1: #3987e5;
+      --chart-series-2: #d95926;
+      --chart-series-3: #199e70;
+      --chart-series-4: #c98500;
+      --chart-series-5: #d55181;
     }
   }
 }

@@ -1,12 +1,16 @@
 "use server";
 
-import type { Event } from "@prisma/client";
+import type { Event, TicketStatus } from "@prisma/client";
 
 import { prisma } from "@/lib/prisma";
 import { toJstMidnightUtc } from "@/lib/format";
+import { TICKET_STATUS_OPTIONS } from "@/lib/constants";
 
 const UPCOMING_WINDOW_DAYS = 7;
 const UPCOMING_MIN_COUNT = 3;
+
+export type MonthlyStatusCounts = { month: string } & Record<TicketStatus, number>;
+export type YearlyMonthlyStatusCounts = { year: number; data: MonthlyStatusCounts[] };
 
 export type DashboardStats = {
   currentYear: number;
@@ -18,9 +22,17 @@ export type DashboardStats = {
   upcomingCount: number;
   upcomingPurchasedCount: number;
   uniqueVenueCount: number;
-  monthlyCounts: { month: string; count: number }[];
+  monthlyStatusCountsByYear: YearlyMonthlyStatusCounts[];
   upcomingEvents: Event[];
 };
+
+function emptyMonthlyStatusCounts(month: number): MonthlyStatusCounts {
+  const base = { month: `${month}月` } as MonthlyStatusCounts;
+  for (const { value } of TICKET_STATUS_OPTIONS) {
+    base[value] = 0;
+  }
+  return base;
+}
 
 export async function getDashboardStats(): Promise<DashboardStats> {
   // "Today" (and thus the past/upcoming split below) is derived in JST
@@ -53,7 +65,7 @@ export async function getDashboardStats(): Promise<DashboardStats> {
     prisma.event.count({ where: { ticketStatus: { in: ["NOT_PURCHASED", "APPLIED"] } } }),
     prisma.event.count({ where: { eventDate: { gte: today } } }),
     prisma.event.count({ where: { ticketStatus: "PURCHASED", eventDate: { gte: today } } }),
-    prisma.event.findMany({ select: { eventDate: true, venue: true } }),
+    prisma.event.findMany({ select: { eventDate: true, venue: true, ticketStatus: true } }),
     prisma.event.findMany({
       where: { eventDate: { gte: today } },
       orderBy: [{ eventDate: "asc" }, { startTime: "asc" }],
@@ -71,21 +83,32 @@ export async function getDashboardStats(): Promise<DashboardStats> {
   const upcomingEvents =
     withinWeek.length >= UPCOMING_MIN_COUNT ? withinWeek : upcomingEventsAll.slice(0, UPCOMING_MIN_COUNT);
 
-  const monthBuckets = new Map<string, number>();
-  for (let m = 0; m < 12; m++) {
-    const key = `${currentYear}-${String(m + 1).padStart(2, "0")}`;
-    monthBuckets.set(key, 0);
+  const monthlyStatusByYear = new Map<number, Map<number, MonthlyStatusCounts>>();
+  function ensureYear(year: number) {
+    let months = monthlyStatusByYear.get(year);
+    if (!months) {
+      months = new Map<number, MonthlyStatusCounts>();
+      for (let m = 1; m <= 12; m++) {
+        months.set(m, emptyMonthlyStatusCounts(m));
+      }
+      monthlyStatusByYear.set(year, months);
+    }
+    return months;
   }
+  ensureYear(currentYear);
   for (const e of allEvents) {
-    const d = e.eventDate;
-    if (d.getUTCFullYear() !== currentYear) continue;
-    const key = `${currentYear}-${String(d.getUTCMonth() + 1).padStart(2, "0")}`;
-    monthBuckets.set(key, (monthBuckets.get(key) ?? 0) + 1);
+    const months = ensureYear(e.eventDate.getUTCFullYear());
+    const bucket = months.get(e.eventDate.getUTCMonth() + 1)!;
+    bucket[e.ticketStatus] += 1;
   }
-  const monthlyCounts = Array.from(monthBuckets.entries()).map(([month, count]) => ({
-    month: `${Number(month.split("-")[1])}月`,
-    count,
-  }));
+  const monthlyStatusCountsByYear: YearlyMonthlyStatusCounts[] = Array.from(monthlyStatusByYear.entries())
+    .sort(([a], [b]) => a - b)
+    .map(([year, months]) => ({
+      year,
+      data: Array.from(months.entries())
+        .sort(([a], [b]) => a - b)
+        .map(([, counts]) => counts),
+    }));
 
   return {
     currentYear,
@@ -97,7 +120,7 @@ export async function getDashboardStats(): Promise<DashboardStats> {
     upcomingCount,
     upcomingPurchasedCount,
     uniqueVenueCount,
-    monthlyCounts,
+    monthlyStatusCountsByYear,
     upcomingEvents,
   };
 }
