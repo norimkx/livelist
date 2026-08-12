@@ -4,6 +4,7 @@
 
 @layer base {
   :root {
+    color-scheme: light dark;
     --background: 0 0% 100%;
     --foreground: 240 10% 3.9%;
     --card: 0 0% 100%;
@@ -40,7 +41,7 @@
     :root {
       --background: 240 10% 3.9%;
       --foreground: 0 0% 98%;
-      --card: 240 10% 6%;
+      --card: 240 8% 9%;
       --card-foreground: 0 0% 98%;
       --popover: 240 10% 3.9%;
       --popover-foreground: 0 0% 98%;
@@ -54,8 +55,8 @@
       --accent-foreground: 0 0% 98%;
       --destructive: 0 62.8% 30.6%;
       --destructive-foreground: 0 0% 98%;
-      --border: 240 3.7% 15.9%;
-      --input: 240 3.7% 15.9%;
+      --border: 240 5% 26%;
+      --input: 240 5% 26%;
       --ring: 263 70% 65%;
 
       --chart-surface: #1a1a19;

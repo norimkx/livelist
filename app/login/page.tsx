@@ -43,7 +43,7 @@ export default function LoginPage() {
                 onChange={(e) => setPassword(e.target.value)}
                 autoFocus
               />
-              {error && <p className="text-xs text-destructive">{error}</p>}
+              {error && <p className="text-xs text-red-600 dark:text-red-400">{error}</p>}
             </div>
             <Button type="submit" className="w-full" disabled={submitting || !password}>
               {submitting && <Loader2 className="h-4 w-4 animate-spin" />}

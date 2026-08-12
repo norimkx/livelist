@@ -42,9 +42,9 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
             )}
           >
             {t.variant === "success" ? (
-              <CheckCircle2 className="h-4 w-4 text-emerald-500 shrink-0" />
+              <CheckCircle2 className="h-4 w-4 text-emerald-500 dark:text-emerald-400 shrink-0" />
             ) : (
-              <XCircle className="h-4 w-4 text-rose-500 shrink-0" />
+              <XCircle className="h-4 w-4 text-rose-500 dark:text-rose-400 shrink-0" />
             )}
             <span className="flex-1">{t.message}</span>
             <button
