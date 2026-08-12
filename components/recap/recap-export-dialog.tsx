@@ -74,6 +74,18 @@ export function RecapExportDialog({
     setExportPages(pages);
   }
 
+  function handleDownloadAll() {
+    (async () => {
+      for (const image of images) {
+        const link = document.createElement("a");
+        link.href = image.dataUrl;
+        link.download = image.filename;
+        link.click();
+        await new Promise((resolve) => setTimeout(resolve, 150));
+      }
+    })();
+  }
+
   React.useEffect(() => {
     if (!exportPages) return;
     let cancelled = false;
@@ -164,6 +176,10 @@ export function RecapExportDialog({
               {images.length}枚の画像を生成しました。それぞれダウンロードできます。
             </DialogDescription>
           </DialogHeader>
+          <Button type="button" variant="default" size="sm" className="w-full" onClick={handleDownloadAll}>
+            <Download className="h-4 w-4" />
+            まとめて保存
+          </Button>
           <div className="max-h-[70vh] space-y-4 overflow-y-auto">
             {images.map((image, i) => (
               <div key={image.filename} className="space-y-2">
