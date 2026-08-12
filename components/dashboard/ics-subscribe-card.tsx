@@ -43,7 +43,7 @@ export function IcsSubscribeCard() {
         <div className="flex gap-2">
           <Input value={url} readOnly className="font-mono text-xs" />
           <Button type="button" variant="outline" size="icon" onClick={handleCopy} aria-label="URLをコピー">
-            {copied ? <Check className="h-4 w-4 text-emerald-500" /> : <Copy className="h-4 w-4" />}
+            {copied ? <Check className="h-4 w-4 text-emerald-500 dark:text-emerald-400" /> : <Copy className="h-4 w-4" />}
           </Button>
         </div>
       </CardContent>
