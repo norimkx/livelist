@@ -7,7 +7,6 @@ import { PartyPopper } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { KpiCard } from "@/components/dashboard/kpi-card";
-import { MonthlyBarChart } from "@/components/dashboard/monthly-bar-chart";
 import { RecapEventList } from "@/components/recap/recap-event-list";
 import { toJstMidnightUtc } from "@/lib/format";
 import {
@@ -140,7 +139,28 @@ export function RecapPageClient({ purchasedEvents }: { purchasedEvents: Event[] 
             <CardTitle className="text-sm font-semibold text-foreground">月別件数</CardTitle>
           </CardHeader>
           <CardContent>
-            <MonthlyBarChart data={monthlyCounts} />
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="border-b text-muted-foreground">
+                    {monthlyCounts.map(({ month }) => (
+                      <th key={month} className="whitespace-nowrap px-2 py-1.5 text-center font-normal">
+                        {month}
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    {monthlyCounts.map(({ month, count }) => (
+                      <td key={month} className="whitespace-nowrap px-2 py-1.5 text-center tabular-nums">
+                        {count}件
+                      </td>
+                    ))}
+                  </tr>
+                </tbody>
+              </table>
+            </div>
           </CardContent>
         </Card>
       </div>
