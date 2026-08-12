@@ -63,71 +63,75 @@ export function RecapPageClient({ purchasedEvents }: { purchasedEvents: Event[] 
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-2">
-        <Select
-          value={String(range.from.year)}
-          onValueChange={(v) => updateFrom({ year: Number(v), month: range.from.month })}
-        >
-          <SelectTrigger className="w-fit">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            {years.map((y) => (
-              <SelectItem key={y} value={String(y)}>
-                {y}年
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+        <div className="flex items-center gap-2">
+          <Select
+            value={String(range.from.year)}
+            onValueChange={(v) => updateFrom({ year: Number(v), month: range.from.month })}
+          >
+            <SelectTrigger className="w-fit">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {years.map((y) => (
+                <SelectItem key={y} value={String(y)}>
+                  {y}年
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
 
-        <Select
-          value={String(range.from.month)}
-          onValueChange={(v) => updateFrom({ year: range.from.year, month: Number(v) })}
-        >
-          <SelectTrigger className="w-fit">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            {MONTHS.map((m) => (
-              <SelectItem key={m} value={String(m)}>
-                {m}月
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+          <Select
+            value={String(range.from.month)}
+            onValueChange={(v) => updateFrom({ year: range.from.year, month: Number(v) })}
+          >
+            <SelectTrigger className="w-fit">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {MONTHS.map((m) => (
+                <SelectItem key={m} value={String(m)}>
+                  {m}月
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
 
         <span className="text-sm text-muted-foreground">〜</span>
 
-        <Select
-          value={String(range.to.year)}
-          onValueChange={(v) => updateTo({ year: Number(v), month: range.to.month })}
-        >
-          <SelectTrigger className="w-fit">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            {years.map((y) => (
-              <SelectItem key={y} value={String(y)}>
-                {y}年
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+        <div className="flex items-center gap-2">
+          <Select
+            value={String(range.to.year)}
+            onValueChange={(v) => updateTo({ year: Number(v), month: range.to.month })}
+          >
+            <SelectTrigger className="w-fit">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {years.map((y) => (
+                <SelectItem key={y} value={String(y)}>
+                  {y}年
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
 
-        <Select
-          value={String(range.to.month)}
-          onValueChange={(v) => updateTo({ year: range.to.year, month: Number(v) })}
-        >
-          <SelectTrigger className="w-fit">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            {MONTHS.map((m) => (
-              <SelectItem key={m} value={String(m)}>
-                {m}月
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+          <Select
+            value={String(range.to.month)}
+            onValueChange={(v) => updateTo({ year: range.to.year, month: Number(v) })}
+          >
+            <SelectTrigger className="w-fit">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {MONTHS.map((m) => (
+                <SelectItem key={m} value={String(m)}>
+                  {m}月
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
       </div>
 
       <Card className="min-w-0">
