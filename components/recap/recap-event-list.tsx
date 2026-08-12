@@ -1,17 +1,18 @@
 import type { Event } from "@prisma/client";
 
-import { formatEventDateOnly } from "@/lib/format";
+import { formatEventDateOnly, formatEventMonthDay } from "@/lib/format";
 
 export function RecapEventList({ events }: { events: Event[] }) {
   return (
     <div className="divide-y rounded-lg border">
       {events.map((event) => (
         <div key={event.id} className="flex items-center gap-3 px-4 py-2.5">
-          <div className="w-28 shrink-0 whitespace-nowrap text-left text-sm text-muted-foreground">
-            {formatEventDateOnly(event)}
+          <div className="w-20 shrink-0 whitespace-nowrap text-left text-sm text-muted-foreground sm:w-28">
+            <span className="hidden sm:inline">{formatEventDateOnly(event)}</span>
+            <span className="sm:hidden">{formatEventMonthDay(event)}</span>
           </div>
           <div className="min-w-0 flex-1">
-            <p className="truncate text-sm font-medium">{event.title}</p>
+            <p className="truncate text-xs font-medium sm:text-sm">{event.title}</p>
             <p className="truncate text-xs text-muted-foreground">{event.venue}</p>
           </div>
         </div>

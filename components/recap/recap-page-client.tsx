@@ -185,7 +185,7 @@ export function RecapPageClient({ purchasedEvents }: { purchasedEvents: Event[] 
       {topVenues.length > 0 && (
         <Card className="min-w-0">
           <CardHeader>
-            <CardTitle className="text-sm font-semibold text-foreground">会場別TOP5</CardTitle>
+            <CardTitle className="text-sm font-semibold text-foreground">会場別 TOP5</CardTitle>
           </CardHeader>
           <CardContent>
             <table className="w-full text-sm">
