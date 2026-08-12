@@ -32,6 +32,14 @@ export function formatEventDateOnly(event: Pick<Event, "eventDate">): string {
   });
 }
 
+/** Short M/d(E) form (no year) — used where space is tight, e.g. mobile lists and exported images. */
+export function formatEventMonthDay(event: Pick<Event, "eventDate">): string {
+  const d = new Date(event.eventDate);
+  return format(new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate())), "M/d(E)", {
+    locale: ja,
+  });
+}
+
 export function formatEventDate(event: Pick<Event, "eventDate" | "startTime" | "openTime">): string {
   const dateStr = formatEventDateOnly(event);
   const timeStr = event.startTime ?? event.openTime;

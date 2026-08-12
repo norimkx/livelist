@@ -1,14 +1,17 @@
 import type { Event } from "@prisma/client";
 
-import { formatEventDateOnly } from "@/lib/format";
+import { formatEventMonthDay } from "@/lib/format";
 import {
   EXPORT_CHIPS_PER_ROW,
+  EXPORT_CHIPS_TOP_MARGIN,
   EXPORT_CHIP_ROW_HEIGHT,
   EXPORT_LIST_HEADER_HEIGHT,
   EXPORT_PAGE_PADDING,
   EXPORT_PAGE_WIDTH,
   EXPORT_ROW_HEIGHT,
+  EXPORT_VENUE_LIST_TOP_MARGIN,
   EXPORT_VENUE_ROW_HEIGHT,
+  EXPORT_VENUE_SECTION_TOP_MARGIN,
   eventsPageHeight,
   summaryPageHeight,
   type RecapRange,
@@ -39,14 +42,14 @@ export function ExportEventRow({ event }: { event: Pick<Event, "id" | "eventDate
       style={{ height: EXPORT_ROW_HEIGHT, borderColor: BORDER }}
       className="flex items-center gap-6 border-b"
     >
-      <div style={{ color: MUTED }} className="w-[180px] shrink-0 whitespace-nowrap text-[28px] leading-tight">
-        {formatEventDateOnly(event)}
+      <div style={{ color: MUTED }} className="w-[130px] shrink-0 whitespace-nowrap text-[28px] leading-tight">
+        {formatEventMonthDay(event)}
       </div>
       <div className="min-w-0 flex-1">
-        <p style={{ color: INK }} className="truncate text-[38px] font-semibold leading-tight">
+        <p style={{ color: INK }} className="truncate text-[32px] font-semibold leading-tight">
           {event.title}
         </p>
-        <p style={{ color: MUTED }} className="mt-1 truncate text-[26px] leading-tight">
+        <p style={{ color: MUTED }} className="mt-1 truncate text-[22px] leading-tight">
           {event.venue}
         </p>
       </div>
@@ -96,7 +99,7 @@ export function ExportSummaryPage({
         </span>
       </div>
 
-      <div className="mt-10 flex flex-wrap" style={{ gap: CHIP_GAP }}>
+      <div className="flex flex-wrap" style={{ marginTop: EXPORT_CHIPS_TOP_MARGIN, gap: CHIP_GAP }}>
         {monthlyCounts.map(({ month, count }) => (
           <div
             key={month}
@@ -114,11 +117,11 @@ export function ExportSummaryPage({
       </div>
 
       {topVenues.length > 0 && (
-        <div className="mt-10">
+        <div style={{ marginTop: EXPORT_VENUE_SECTION_TOP_MARGIN }}>
           <p style={{ color: INK }} className="text-[30px] font-semibold">
-            会場別TOP5
+            会場別 TOP5
           </p>
-          <div className="mt-4 flex flex-col">
+          <div className="flex flex-col" style={{ marginTop: EXPORT_VENUE_LIST_TOP_MARGIN }}>
             {topVenues.map((v, i) => (
               <div
                 key={v.venue}

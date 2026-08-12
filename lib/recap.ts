@@ -136,19 +136,28 @@ export function eventsPageHeight(rowCount: number): number {
   );
 }
 
-// Summary page (1st image).
+// Summary page (1st image). Every gap between blocks is its own named
+// constant (applied via inline style, not a Tailwind margin class) so the
+// height formula below can never drift from what's actually rendered.
 export const EXPORT_SUMMARY_HEADER_HEIGHT = 420; // brand mark + period + hero total count
-export const EXPORT_CHIP_ROW_HEIGHT = 140; // one row of monthly-count chips
+export const EXPORT_CHIPS_TOP_MARGIN = 40; // gap before the monthly-count chip grid
+export const EXPORT_CHIP_ROW_HEIGHT = 140; // one row of monthly-count chips (row gap included)
 export const EXPORT_CHIPS_PER_ROW = 4;
-export const EXPORT_VENUE_SECTION_HEADER_HEIGHT = 80;
+export const EXPORT_VENUE_SECTION_TOP_MARGIN = 96; // gap before "会場別 TOP5"
+export const EXPORT_VENUE_SECTION_HEADER_HEIGHT = 80; // "会場別 TOP5" title
+export const EXPORT_VENUE_LIST_TOP_MARGIN = 16; // gap between the title and the first venue row
 export const EXPORT_VENUE_ROW_HEIGHT = 96;
 
 export function summaryPageHeight(monthCount: number, venueCount: number): number {
   const chipRows = Math.ceil(monthCount / EXPORT_CHIPS_PER_ROW);
-  const content =
-    EXPORT_SUMMARY_HEADER_HEIGHT +
-    chipRows * EXPORT_CHIP_ROW_HEIGHT +
-    (venueCount > 0 ? EXPORT_VENUE_SECTION_HEADER_HEIGHT + venueCount * EXPORT_VENUE_ROW_HEIGHT : 0) +
-    EXPORT_PAGE_PADDING * 2;
+  const chipsBlockHeight = EXPORT_CHIPS_TOP_MARGIN + chipRows * EXPORT_CHIP_ROW_HEIGHT;
+  const venueBlockHeight =
+    venueCount > 0
+      ? EXPORT_VENUE_SECTION_TOP_MARGIN +
+        EXPORT_VENUE_SECTION_HEADER_HEIGHT +
+        EXPORT_VENUE_LIST_TOP_MARGIN +
+        venueCount * EXPORT_VENUE_ROW_HEIGHT
+      : 0;
+  const content = EXPORT_SUMMARY_HEADER_HEIGHT + chipsBlockHeight + venueBlockHeight + EXPORT_PAGE_PADDING * 2;
   return Math.max(EXPORT_PAGE_MIN_HEIGHT, content);
 }
