@@ -21,7 +21,10 @@ export function EventListView({
   return (
     <div className="divide-y rounded-lg border">
       {events.map((event) => (
-        <div key={event.id} className="flex items-center gap-3 px-4 py-2.5">
+        <div
+          key={event.id}
+          className="flex items-center gap-3 px-4 py-2.5 transition-colors hover:bg-accent/50"
+        >
           <div className="w-28 shrink-0 whitespace-nowrap text-left text-sm text-muted-foreground">
             {formatEventDateOnly(event)}
           </div>
