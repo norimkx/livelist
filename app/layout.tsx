@@ -21,7 +21,7 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="ja" suppressHydrationWarning>
-      <body className={cn(notoSansJp.variable, "font-sans antialiased min-h-screen bg-muted/30")}>
+      <body className={cn(notoSansJp.variable, "font-sans antialiased min-h-screen")}>
         <TooltipProvider>
           <ToastProvider>
             <NavBar />

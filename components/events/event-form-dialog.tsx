@@ -180,13 +180,13 @@ export function EventFormDialog({ open, onOpenChange, event, onSaved }: EventFor
               onChange={(e) => setForm((p) => ({ ...p, title: e.target.value }))}
               placeholder="タイトルを入力"
             />
-            {errors.title && <p className="text-xs text-destructive">{errors.title}</p>}
+            {errors.title && <p className="text-xs text-red-600 dark:text-red-400">{errors.title}</p>}
           </div>
 
           <div className="space-y-1.5">
             <Label>開催日</Label>
             <DatePicker value={form.eventDate} onChange={(d) => setForm((p) => ({ ...p, eventDate: d }))} />
-            {errors.eventDate && <p className="text-xs text-destructive">{errors.eventDate}</p>}
+            {errors.eventDate && <p className="text-xs text-red-600 dark:text-red-400">{errors.eventDate}</p>}
           </div>
 
           <div className="grid grid-cols-3 gap-3">
@@ -241,7 +241,7 @@ export function EventFormDialog({ open, onOpenChange, event, onSaved }: EventFor
               suggestions={venueSuggestions}
               placeholder="会場を入力"
             />
-            {errors.venue && <p className="text-xs text-destructive">{errors.venue}</p>}
+            {errors.venue && <p className="text-xs text-red-600 dark:text-red-400">{errors.venue}</p>}
           </div>
 
           <div className="space-y-1.5">
