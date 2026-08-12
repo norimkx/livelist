@@ -78,17 +78,23 @@ export function buildMonthlyCounts(
   return Array.from(buckets.entries()).map(([month, count]) => ({ month, count }));
 }
 
-/** Ranks venues by event count, descending, keeping the top `limit`. */
+/**
+ * Ranks venues by event count, descending, keeping the top `limit` — plus any
+ * venues tied with the `limit`-th place count, so ties at the cutoff are
+ * never split (e.g. counts 5,4,3,3,3,3,2 with limit=5 returns all six 3+).
+ */
 export function buildTopVenues(
   events: Pick<Event, "venue">[],
   limit = 5
 ): { venue: string; count: number }[] {
   const counts = new Map<string, number>();
   for (const e of events) counts.set(e.venue, (counts.get(e.venue) ?? 0) + 1);
-  return Array.from(counts.entries())
+  const sorted = Array.from(counts.entries())
     .map(([venue, count]) => ({ venue, count }))
-    .sort((a, b) => b.count - a.count)
-    .slice(0, limit);
+    .sort((a, b) => b.count - a.count);
+  if (sorted.length <= limit) return sorted;
+  const threshold = sorted[limit - 1].count;
+  return sorted.filter((v) => v.count >= threshold);
 }
 
 // --- Image export layout ---------------------------------------------------
@@ -143,8 +149,8 @@ export const EXPORT_SUMMARY_HEADER_HEIGHT = 420; // brand mark + period + hero t
 export const EXPORT_CHIPS_TOP_MARGIN = 40; // gap before the monthly-count chip grid
 export const EXPORT_CHIP_ROW_HEIGHT = 140; // one row of monthly-count chips (row gap included)
 export const EXPORT_CHIPS_PER_ROW = 4;
-export const EXPORT_VENUE_SECTION_TOP_MARGIN = 96; // gap before "会場別 TOP5"
-export const EXPORT_VENUE_SECTION_HEADER_HEIGHT = 80; // "会場別 TOP5" title
+export const EXPORT_VENUE_SECTION_TOP_MARGIN = 96; // gap before "よく行く会場"
+export const EXPORT_VENUE_SECTION_HEADER_HEIGHT = 80; // "よく行く会場" title
 export const EXPORT_VENUE_LIST_TOP_MARGIN = 16; // gap between the title and the first venue row
 export const EXPORT_VENUE_ROW_HEIGHT = 96;
 
