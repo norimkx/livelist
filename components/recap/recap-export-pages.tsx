@@ -119,7 +119,7 @@ export function ExportSummaryPage({
       {topVenues.length > 0 && (
         <div style={{ marginTop: EXPORT_VENUE_SECTION_TOP_MARGIN }}>
           <p style={{ color: INK }} className="text-[30px] font-semibold">
-            会場別 TOP5
+            よく行く会場
           </p>
           <div className="flex flex-col" style={{ marginTop: EXPORT_VENUE_LIST_TOP_MARGIN }}>
             {topVenues.map((v, i) => (
