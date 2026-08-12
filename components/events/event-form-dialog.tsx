@@ -234,12 +234,12 @@ export function EventFormDialog({ open, onOpenChange, event, onSaved }: EventFor
           </div>
 
           <div className="space-y-1.5">
-            <Label htmlFor="venue">会場名</Label>
+            <Label htmlFor="venue">会場</Label>
             <AutocompleteInput
               value={form.venue}
               onChange={(v) => setForm((p) => ({ ...p, venue: v }))}
               suggestions={venueSuggestions}
-              placeholder="会場名を入力"
+              placeholder="会場を入力"
             />
             {errors.venue && <p className="text-xs text-destructive">{errors.venue}</p>}
           </div>
