@@ -77,3 +77,78 @@ export function buildMonthlyCounts(
 
   return Array.from(buckets.entries()).map(([month, count]) => ({ month, count }));
 }
+
+/** Ranks venues by event count, descending, keeping the top `limit`. */
+export function buildTopVenues(
+  events: Pick<Event, "venue">[],
+  limit = 5
+): { venue: string; count: number }[] {
+  const counts = new Map<string, number>();
+  for (const e of events) counts.set(e.venue, (counts.get(e.venue) ?? 0) + 1);
+  return Array.from(counts.entries())
+    .map(([venue, count]) => ({ venue, count }))
+    .sort((a, b) => b.count - a.count)
+    .slice(0, limit);
+}
+
+// --- Image export layout ---------------------------------------------------
+// Row/section heights are fixed constants (not measured from the live DOM),
+// so the pagination math below and the actual export template always agree
+// by construction — see recap-export-pages.tsx, which must apply these same
+// constants as explicit inline heights.
+
+export const EXPORT_PAGE_WIDTH = 1080;
+export const EXPORT_PAGE_MIN_HEIGHT = 1920; // default/minimum; grows to fit content
+export const EXPORT_PAGE_PADDING = 64;
+
+// Event-list pages (2nd-4th image).
+export const EXPORT_ROW_HEIGHT = 128; // date + title + venue, one row, border included
+export const EXPORT_LIST_HEADER_HEIGHT = 180; // period text + page indicator
+export const EXPORT_MAX_EVENT_PAGES = 3; // 1st image is the summary; up to 3 more for events
+const EXPORT_IDEAL_ROWS_PER_PAGE = Math.floor(
+  (EXPORT_PAGE_MIN_HEIGHT - EXPORT_PAGE_PADDING * 2 - EXPORT_LIST_HEADER_HEIGHT) / EXPORT_ROW_HEIGHT
+);
+
+/**
+ * Splits events across at most EXPORT_MAX_EVENT_PAGES pages, evenly, with no
+ * truncation — every event is always included. When there are more events
+ * than comfortably fit at the default page height, each page grows taller
+ * (see eventsPageHeight) rather than adding a 4th+ event page.
+ */
+export function paginateEventsForExport<T>(events: T[]): T[][] {
+  if (events.length === 0) return [];
+  const pageCount = Math.min(
+    EXPORT_MAX_EVENT_PAGES,
+    Math.max(1, Math.ceil(events.length / EXPORT_IDEAL_ROWS_PER_PAGE))
+  );
+  const rowsPerPage = Math.ceil(events.length / pageCount);
+  const pages: T[][] = [];
+  for (let i = 0; i < events.length; i += rowsPerPage) {
+    pages.push(events.slice(i, i + rowsPerPage));
+  }
+  return pages;
+}
+
+export function eventsPageHeight(rowCount: number): number {
+  return Math.max(
+    EXPORT_PAGE_MIN_HEIGHT,
+    EXPORT_PAGE_PADDING * 2 + EXPORT_LIST_HEADER_HEIGHT + rowCount * EXPORT_ROW_HEIGHT
+  );
+}
+
+// Summary page (1st image).
+export const EXPORT_SUMMARY_HEADER_HEIGHT = 420; // brand mark + period + hero total count
+export const EXPORT_CHIP_ROW_HEIGHT = 140; // one row of monthly-count chips
+export const EXPORT_CHIPS_PER_ROW = 4;
+export const EXPORT_VENUE_SECTION_HEADER_HEIGHT = 80;
+export const EXPORT_VENUE_ROW_HEIGHT = 96;
+
+export function summaryPageHeight(monthCount: number, venueCount: number): number {
+  const chipRows = Math.ceil(monthCount / EXPORT_CHIPS_PER_ROW);
+  const content =
+    EXPORT_SUMMARY_HEADER_HEIGHT +
+    chipRows * EXPORT_CHIP_ROW_HEIGHT +
+    (venueCount > 0 ? EXPORT_VENUE_SECTION_HEADER_HEIGHT + venueCount * EXPORT_VENUE_ROW_HEIGHT : 0) +
+    EXPORT_PAGE_PADDING * 2;
+  return Math.max(EXPORT_PAGE_MIN_HEIGHT, content);
+}

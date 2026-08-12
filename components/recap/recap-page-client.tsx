@@ -6,9 +6,11 @@ import type { Event } from "@prisma/client";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { RecapEventList } from "@/components/recap/recap-event-list";
+import { RecapExportDialog } from "@/components/recap/recap-export-dialog";
 import { toJstMidnightUtc } from "@/lib/format";
 import {
   buildMonthlyCounts,
+  buildTopVenues,
   getDefaultRecapRange,
   monthEndExclusiveUtc,
   monthStartUtc,
@@ -59,6 +61,8 @@ export function RecapPageClient({ purchasedEvents }: { purchasedEvents: Event[] 
     () => buildMonthlyCounts(purchasedEvents, range),
     [purchasedEvents, range]
   );
+
+  const topVenues = React.useMemo(() => buildTopVenues(filteredEvents), [filteredEvents]);
 
   return (
     <div className="space-y-4">
@@ -132,6 +136,16 @@ export function RecapPageClient({ purchasedEvents }: { purchasedEvents: Event[] 
             </SelectContent>
           </Select>
         </div>
+
+        <div className="ml-auto">
+          <RecapExportDialog
+            range={range}
+            totalCount={filteredEvents.length}
+            monthlyCounts={monthlyCounts}
+            topVenues={topVenues}
+            events={filteredEvents}
+          />
+        </div>
       </div>
 
       <Card className="min-w-0">
@@ -167,6 +181,27 @@ export function RecapPageClient({ purchasedEvents }: { purchasedEvents: Event[] 
           </div>
         </CardContent>
       </Card>
+
+      {topVenues.length > 0 && (
+        <Card className="min-w-0">
+          <CardHeader>
+            <CardTitle className="text-sm font-semibold text-foreground">会場別TOP5</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <table className="w-full text-sm">
+              <tbody className="divide-y">
+                {topVenues.map((v, i) => (
+                  <tr key={v.venue}>
+                    <td className="py-1.5 pr-2 text-muted-foreground">{i + 1}</td>
+                    <td className="truncate py-1.5">{v.venue}</td>
+                    <td className="py-1.5 pl-2 text-right tabular-nums">{v.count}件</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </CardContent>
+        </Card>
+      )}
 
       {filteredEvents.length === 0 ? (
         <div className="rounded-lg border border-dashed py-16 text-center text-sm text-muted-foreground">
