@@ -36,8 +36,8 @@ export function UpcomingEventsCard({ events }: { events: Event[] }) {
         )}
       </CardContent>
       <CardFooter>
-        <Link href="/events" className="text-sm text-primary hover:underline">
-          すべてのライブ記録を見る →
+        <Link href="/events?period=upcoming&sort=asc" className="text-sm text-primary hover:underline">
+          さらに表示 →
         </Link>
       </CardFooter>
     </Card>
