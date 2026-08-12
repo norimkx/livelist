@@ -1,0 +1,157 @@
+"use client";
+
+import * as React from "react";
+import type { Event } from "@prisma/client";
+import { PartyPopper } from "lucide-react";
+
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { KpiCard } from "@/components/dashboard/kpi-card";
+import { MonthlyBarChart } from "@/components/dashboard/monthly-bar-chart";
+import { RecapEventList } from "@/components/recap/recap-event-list";
+import { toJstMidnightUtc } from "@/lib/format";
+import {
+  buildMonthlyCounts,
+  getDefaultRecapRange,
+  monthEndExclusiveUtc,
+  monthStartUtc,
+  type RecapRange,
+  type YearMonth,
+} from "@/lib/recap";
+
+const MONTHS = Array.from({ length: 12 }, (_, i) => i + 1);
+
+function compareYearMonth(a: YearMonth, b: YearMonth): number {
+  return a.year * 12 + a.month - (b.year * 12 + b.month);
+}
+
+export function RecapPageClient({ purchasedEvents }: { purchasedEvents: Event[] }) {
+  const [range, setRange] = React.useState<RecapRange>(() => getDefaultRecapRange());
+
+  const years = React.useMemo(() => {
+    const currentYear = toJstMidnightUtc(new Date()).getUTCFullYear();
+    const set = new Set(purchasedEvents.map((e) => new Date(e.eventDate).getUTCFullYear()));
+    set.add(currentYear);
+    return Array.from(set).sort((a, b) => a - b);
+  }, [purchasedEvents]);
+
+  function updateFrom(from: YearMonth) {
+    setRange((r) => ({ from, to: compareYearMonth(from, r.to) > 0 ? from : r.to }));
+  }
+
+  function updateTo(to: YearMonth) {
+    setRange((r) => ({ from: compareYearMonth(to, r.from) < 0 ? to : r.from, to }));
+  }
+
+  const filteredEvents = React.useMemo(() => {
+    const start = monthStartUtc(range.from);
+    const endExclusive = monthEndExclusiveUtc(range.to);
+    return purchasedEvents
+      .filter((e) => e.eventDate >= start && e.eventDate < endExclusive)
+      .sort((a, b) => {
+        const diff = new Date(a.eventDate).getTime() - new Date(b.eventDate).getTime();
+        if (diff !== 0) return diff;
+        if (a.startTime === b.startTime) return 0;
+        if (a.startTime === null) return 1;
+        if (b.startTime === null) return -1;
+        return a.startTime < b.startTime ? -1 : 1;
+      });
+  }, [purchasedEvents, range]);
+
+  const monthlyCounts = React.useMemo(
+    () => buildMonthlyCounts(purchasedEvents, range),
+    [purchasedEvents, range]
+  );
+
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center gap-2">
+        <Select
+          value={String(range.from.year)}
+          onValueChange={(v) => updateFrom({ year: Number(v), month: range.from.month })}
+        >
+          <SelectTrigger className="w-fit">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {years.map((y) => (
+              <SelectItem key={y} value={String(y)}>
+                {y}年
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+
+        <Select
+          value={String(range.from.month)}
+          onValueChange={(v) => updateFrom({ year: range.from.year, month: Number(v) })}
+        >
+          <SelectTrigger className="w-fit">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {MONTHS.map((m) => (
+              <SelectItem key={m} value={String(m)}>
+                {m}月
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+
+        <span className="text-sm text-muted-foreground">〜</span>
+
+        <Select
+          value={String(range.to.year)}
+          onValueChange={(v) => updateTo({ year: Number(v), month: range.to.month })}
+        >
+          <SelectTrigger className="w-fit">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {years.map((y) => (
+              <SelectItem key={y} value={String(y)}>
+                {y}年
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+
+        <Select
+          value={String(range.to.month)}
+          onValueChange={(v) => updateTo({ year: range.to.year, month: Number(v) })}
+        >
+          <SelectTrigger className="w-fit">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {MONTHS.map((m) => (
+              <SelectItem key={m} value={String(m)}>
+                {m}月
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </div>
+
+      <div className="grid gap-4 lg:grid-cols-3">
+        <KpiCard label="参加数" value={filteredEvents.length} unit="件" icon={PartyPopper} />
+        <Card className="min-w-0 lg:col-span-2">
+          <CardHeader>
+            <CardTitle className="text-sm font-semibold text-foreground">月別件数</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <MonthlyBarChart data={monthlyCounts} />
+          </CardContent>
+        </Card>
+      </div>
+
+      {filteredEvents.length === 0 ? (
+        <div className="rounded-lg border border-dashed py-16 text-center text-sm text-muted-foreground">
+          該当する記録がありません
+        </div>
+      ) : (
+        <RecapEventList events={filteredEvents} />
+      )}
+    </div>
+  );
+}

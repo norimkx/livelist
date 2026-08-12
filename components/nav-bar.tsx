@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { CalendarHeart, LayoutDashboard, ListMusic, LogOut } from "lucide-react";
+import { BarChart3, CalendarHeart, LayoutDashboard, ListMusic, LogOut } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -11,6 +11,7 @@ import { logout } from "@/app/actions/auth";
 const links = [
   { href: "/", label: "ダッシュボード", icon: LayoutDashboard },
   { href: "/events", label: "ライブ記録", icon: ListMusic },
+  { href: "/recap", label: "サマリー", icon: BarChart3 },
 ];
 
 export function NavBar() {
