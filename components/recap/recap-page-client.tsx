@@ -2,11 +2,9 @@
 
 import * as React from "react";
 import type { Event } from "@prisma/client";
-import { PartyPopper } from "lucide-react";
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { KpiCard } from "@/components/dashboard/kpi-card";
 import { RecapEventList } from "@/components/recap/recap-event-list";
 import { toJstMidnightUtc } from "@/lib/format";
 import {
@@ -132,38 +130,39 @@ export function RecapPageClient({ purchasedEvents }: { purchasedEvents: Event[] 
         </Select>
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-3">
-        <KpiCard label="参加数" value={filteredEvents.length} unit="件" icon={PartyPopper} />
-        <Card className="min-w-0 lg:col-span-2">
-          <CardHeader>
-            <CardTitle className="text-sm font-semibold text-foreground">月別件数</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="overflow-x-auto">
-              <table className="w-full text-sm">
-                <thead>
-                  <tr className="border-b text-muted-foreground">
-                    {monthlyCounts.map(({ month }) => (
-                      <th key={month} className="whitespace-nowrap px-2 py-1.5 text-center font-normal">
-                        {month}
-                      </th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr>
-                    {monthlyCounts.map(({ month, count }) => (
-                      <td key={month} className="whitespace-nowrap px-2 py-1.5 text-center tabular-nums">
-                        {count}件
-                      </td>
-                    ))}
-                  </tr>
-                </tbody>
-              </table>
-            </div>
-          </CardContent>
-        </Card>
-      </div>
+      <Card className="min-w-0">
+        <CardHeader>
+          <CardTitle className="text-sm font-semibold text-foreground">月別件数</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="border-b text-muted-foreground">
+                  {monthlyCounts.map(({ month }) => (
+                    <th key={month} className="whitespace-nowrap px-2 py-1.5 text-center font-normal">
+                      {month}
+                    </th>
+                  ))}
+                  <th className="whitespace-nowrap border-l px-2 py-1.5 text-center font-normal">合計</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  {monthlyCounts.map(({ month, count }) => (
+                    <td key={month} className="whitespace-nowrap px-2 py-1.5 text-center tabular-nums">
+                      {count}
+                    </td>
+                  ))}
+                  <td className="whitespace-nowrap border-l px-2 py-1.5 text-center font-semibold tabular-nums">
+                    {filteredEvents.length}
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </CardContent>
+      </Card>
 
       {filteredEvents.length === 0 ? (
         <div className="rounded-lg border border-dashed py-16 text-center text-sm text-muted-foreground">
