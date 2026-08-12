@@ -66,7 +66,7 @@ export function ExportSummaryPage({
   range: RecapRange;
   totalCount: number;
   monthlyCounts: { month: string; count: number }[];
-  topVenues: { venue: string; count: number }[];
+  topVenues: { venue: string; count: number; rank: number }[];
 }) {
   const height = summaryPageHeight(monthlyCounts.length, topVenues.length);
   const innerWidth = EXPORT_PAGE_WIDTH - EXPORT_PAGE_PADDING * 2;
@@ -122,14 +122,14 @@ export function ExportSummaryPage({
             よく行く会場
           </p>
           <div className="flex flex-col" style={{ marginTop: EXPORT_VENUE_LIST_TOP_MARGIN }}>
-            {topVenues.map((v, i) => (
+            {topVenues.map((v) => (
               <div
                 key={v.venue}
                 style={{ height: EXPORT_VENUE_ROW_HEIGHT, borderColor: BORDER }}
                 className="flex items-center justify-between gap-4 border-b"
               >
                 <span style={{ color: INK }} className="min-w-0 truncate text-[28px]">
-                  {i + 1}. {v.venue}
+                  {v.rank}. {v.venue}
                 </span>
                 <span style={{ color: MUTED }} className="shrink-0 text-[28px]">
                   {v.count}件

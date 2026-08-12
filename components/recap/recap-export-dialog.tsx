@@ -45,7 +45,7 @@ export function RecapExportDialog({
   range: RecapRange;
   totalCount: number;
   monthlyCounts: { month: string; count: number }[];
-  topVenues: { venue: string; count: number }[];
+  topVenues: { venue: string; count: number; rank: number }[];
   events: Event[];
 }) {
   const { toast } = useToast();
