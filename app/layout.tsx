@@ -6,6 +6,7 @@ import { cn } from "@/lib/utils";
 import { ToastProvider } from "@/components/ui/toast-provider";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { NavBar } from "@/components/nav-bar";
+import { BottomNav } from "@/components/bottom-nav";
 
 const notoSansJp = Noto_Sans_JP({
   subsets: ["latin"],
@@ -28,6 +29,7 @@ export const viewport: Viewport = {
     { media: "(prefers-color-scheme: light)", color: "#ffffff" },
     { media: "(prefers-color-scheme: dark)", color: "#09090b" },
   ],
+  viewportFit: "cover",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
@@ -37,7 +39,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <TooltipProvider>
           <ToastProvider>
             <NavBar />
-            <main className="container py-6">{children}</main>
+            <main className="container pt-6 pb-24 sm:pb-6">{children}</main>
+            <BottomNav />
           </ToastProvider>
         </TooltipProvider>
       </body>

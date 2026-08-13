@@ -1,0 +1,44 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+
+import { cn } from "@/lib/utils";
+import { isNavLinkActive, navLinks } from "@/components/nav-links";
+
+export function BottomNav() {
+  const pathname = usePathname();
+
+  if (pathname === "/login") {
+    return null;
+  }
+
+  return (
+    <nav
+      className={cn(
+        "fixed inset-x-0 bottom-0 z-40 border-t bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60",
+        "pb-[env(safe-area-inset-bottom)]",
+        "sm:hidden"
+      )}
+    >
+      <div className="flex h-14 items-stretch justify-around">
+        {navLinks.map(({ href, label, icon: Icon }) => {
+          const active = isNavLinkActive(pathname, href);
+          return (
+            <Link
+              key={href}
+              href={href}
+              className={cn(
+                "flex flex-1 flex-col items-center justify-center gap-0.5 text-xs font-medium transition-colors",
+                active ? "text-primary" : "text-muted-foreground"
+              )}
+            >
+              <Icon className="h-5 w-5" />
+              <span>{label}</span>
+            </Link>
+          );
+        })}
+      </div>
+    </nav>
+  );
+}
