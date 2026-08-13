@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Noto_Sans_JP } from "next/font/google";
 
 import "./globals.css";
@@ -16,6 +16,18 @@ const notoSansJp = Noto_Sans_JP({
 export const metadata: Metadata = {
   title: "LiveList | ライブ・イベント参加記録",
   description: "ライブ・イベントの参加記録を管理し、ics配信でカレンダー連携できるアプリ",
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: "default",
+    title: "LiveList",
+  },
+};
+
+export const viewport: Viewport = {
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#ffffff" },
+    { media: "(prefers-color-scheme: dark)", color: "#09090b" },
+  ],
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
