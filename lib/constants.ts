@@ -35,8 +35,8 @@ export const TICKET_STATUS_CHART_COLOR_VAR: Record<TicketStatus, string> = {
 export const TICKET_STATUS_ICS_EMOJI: Record<TicketStatus, string> = {
   PURCHASED: "",
   APPLIED: "⏳",
-  NOT_PURCHASED: "🔲",
-  LOST: "❌",
+  NOT_PURCHASED: "⚪️",
+  LOST: "❎️",
   NOT_ATTENDED: "🙅",
 };
 
