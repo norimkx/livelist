@@ -7,6 +7,7 @@ import { ToastProvider } from "@/components/ui/toast-provider";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { NavBar } from "@/components/nav-bar";
 import { BottomNav } from "@/components/bottom-nav";
+import { getCurrentUser } from "@/lib/session";
 
 const notoSansJp = Noto_Sans_JP({
   subsets: ["latin"],
@@ -32,15 +33,18 @@ export const viewport: Viewport = {
   viewportFit: "cover",
 };
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  const user = await getCurrentUser();
+  const isAdmin = user?.role === "ADMIN";
+
   return (
     <html lang="ja" suppressHydrationWarning>
       <body className={cn(notoSansJp.variable, "font-sans antialiased min-h-screen")}>
         <TooltipProvider>
           <ToastProvider>
-            <NavBar />
+            <NavBar isAdmin={isAdmin} />
             <main className="container pt-6 pb-24 sm:pb-6">{children}</main>
-            <BottomNav />
+            <BottomNav isAdmin={isAdmin} />
           </ToastProvider>
         </TooltipProvider>
       </body>

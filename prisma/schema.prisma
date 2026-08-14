@@ -15,8 +15,79 @@ enum TicketStatus {
   NOT_ATTENDED
 }
 
+enum UserRole {
+  ADMIN
+  MEMBER
+}
+
+enum UserStatus {
+  ACTIVE
+  LOCKED
+}
+
+model User {
+  id                String     @id @default(uuid())
+  username          String     @unique
+  displayName       String?
+  role              UserRole   @default(MEMBER)
+  status            UserStatus @default(ACTIVE)
+  calendarFeedToken String     @unique @default(uuid())
+  createdAt         DateTime   @default(now())
+
+  invitedById String?
+  invitedBy   Invite? @relation("InviteRedemptions", fields: [invitedById], references: [id], onDelete: SetNull)
+
+  passkeys       Passkey[]
+  events         Event[]
+  recoveryCodes  RecoveryCode[]
+  invitesCreated Invite[]       @relation("InviteCreatedBy")
+}
+
+model Invite {
+  id          String    @id @default(uuid())
+  token       String    @unique @default(uuid())
+  createdById String
+  createdBy   User      @relation("InviteCreatedBy", fields: [createdById], references: [id], onDelete: Cascade)
+  maxUses     Int       @default(1)
+  usedCount   Int       @default(0)
+  createdAt   DateTime  @default(now())
+  revokedAt   DateTime?
+
+  redeemedBy User[] @relation("InviteRedemptions")
+
+  @@index([createdById])
+}
+
+model Passkey {
+  id           String    @id @default(uuid())
+  userId       String
+  user         User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  credentialId String    @unique
+  publicKey    Bytes
+  counter      Int       @default(0)
+  transports   String[]  @default([])
+  deviceLabel  String?
+  createdAt    DateTime  @default(now())
+  lastUsedAt   DateTime?
+
+  @@index([userId])
+}
+
+model RecoveryCode {
+  id        String    @id @default(uuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  codeHash  String
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([userId])
+}
+
 model Event {
   id             String       @id @default(uuid())
+  userId         String?
+  user           User?        @relation(fields: [userId], references: [id], onDelete: Cascade)
   title          String
   eventDate      DateTime
   openTime       String?
@@ -35,4 +106,5 @@ model Event {
 
   @@index([eventDate])
   @@index([venue])
+  @@index([userId])
 }

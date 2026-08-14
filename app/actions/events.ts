@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
+import { requireUserId } from "@/lib/session";
 import { eventFormSchema, type EventFormInput } from "@/lib/validation";
 import type { Prisma } from "@prisma/client";
 
@@ -23,6 +24,7 @@ function toFieldErrors(error: unknown): Record<string, string> | undefined {
 }
 
 export async function createEvent(input: EventFormInput): Promise<ActionResult<{ id: string }>> {
+  const userId = await requireUserId();
   const parsed = eventFormSchema.safeParse(input);
   if (!parsed.success) {
     return { ok: false, error: "入力内容を確認してください", fieldErrors: toFieldErrors(parsed.error) };
@@ -31,6 +33,7 @@ export async function createEvent(input: EventFormInput): Promise<ActionResult<{
   try {
     const event = await prisma.event.create({
       data: {
+        userId,
         title: data.title,
         eventDate: data.eventDate,
         openTime: data.openTime,
@@ -59,14 +62,15 @@ export async function updateEvent(
   id: string,
   input: EventFormInput
 ): Promise<ActionResult<{ id: string }>> {
+  const userId = await requireUserId();
   const parsed = eventFormSchema.safeParse(input);
   if (!parsed.success) {
     return { ok: false, error: "入力内容を確認してください", fieldErrors: toFieldErrors(parsed.error) };
   }
   const data = parsed.data;
   try {
-    const event = await prisma.event.update({
-      where: { id },
+    const result = await prisma.event.updateMany({
+      where: { id, userId },
       data: {
         title: data.title,
         eventDate: data.eventDate,
@@ -82,19 +86,25 @@ export async function updateEvent(
         links: data.links as Prisma.InputJsonValue,
         memo: data.memo,
       },
-      select: { id: true },
     });
+    if (result.count === 0) {
+      return { ok: false, error: "イベントが見つかりません" };
+    }
     revalidatePath("/");
     revalidatePath("/events");
-    return { ok: true, data: { id: event.id } };
+    return { ok: true, data: { id } };
   } catch (e) {
     return { ok: false, error: "イベントの更新に失敗しました" };
   }
 }
 
 export async function deleteEvent(id: string): Promise<ActionResult<{ id: string }>> {
+  const userId = await requireUserId();
   try {
-    await prisma.event.delete({ where: { id } });
+    const result = await prisma.event.deleteMany({ where: { id, userId } });
+    if (result.count === 0) {
+      return { ok: false, error: "イベントが見つかりません" };
+    }
     revalidatePath("/");
     revalidatePath("/events");
     return { ok: true, data: { id } };
@@ -104,11 +114,14 @@ export async function deleteEvent(id: string): Promise<ActionResult<{ id: string
 }
 
 export async function getEvent(id: string) {
-  return prisma.event.findUnique({ where: { id } });
+  const userId = await requireUserId();
+  return prisma.event.findFirst({ where: { id, userId } });
 }
 
 export async function listVenueSuggestions(): Promise<string[]> {
+  const userId = await requireUserId();
   const rows = await prisma.event.findMany({
+    where: { userId },
     select: { venue: true },
     distinct: ["venue"],
     orderBy: { eventDate: "desc" },
@@ -127,7 +140,8 @@ export type EventListFilters = {
 };
 
 export async function listEvents(filters: EventListFilters = {}) {
-  const where: Prisma.EventWhereInput = {};
+  const userId = await requireUserId();
+  const where: Prisma.EventWhereInput = { userId };
 
   if (filters.venue) {
     where.venue = filters.venue;

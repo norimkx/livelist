@@ -3,6 +3,7 @@
 import type { Event, TicketStatus } from "@prisma/client";
 
 import { prisma } from "@/lib/prisma";
+import { requireUserId } from "@/lib/session";
 import { parseCompanions, toJstMidnightUtc, unsettledAmount } from "@/lib/format";
 import { PENDING_TICKET_STATUSES, SETTLEABLE_TICKET_STATUSES, TICKET_STATUS_OPTIONS } from "@/lib/constants";
 
@@ -36,6 +37,8 @@ function emptyMonthlyStatusCounts(month: number): MonthlyStatusCounts {
 }
 
 export async function getDashboardStats(): Promise<DashboardStats> {
+  const userId = await requireUserId();
+
   // "Today" (and thus the past/upcoming split below) is derived in JST
   // regardless of the server process's own timezone, same as eventDate
   // normalization on write.
@@ -55,18 +58,19 @@ export async function getDashboardStats(): Promise<DashboardStats> {
     upcomingEventsAll,
   ] = await Promise.all([
     prisma.event.count({
-      where: { ticketStatus: "PURCHASED", eventDate: { lt: today } },
+      where: { userId, ticketStatus: "PURCHASED", eventDate: { lt: today } },
     }),
     prisma.event.count({
-      where: { ticketStatus: "PURCHASED", eventDate: { gte: yearStart, lt: yearEnd } },
+      where: { userId, ticketStatus: "PURCHASED", eventDate: { gte: yearStart, lt: yearEnd } },
     }),
     prisma.event.count({
-      where: { ticketStatus: "PURCHASED", eventDate: { gte: today, lt: yearEnd } },
+      where: { userId, ticketStatus: "PURCHASED", eventDate: { gte: today, lt: yearEnd } },
     }),
-    prisma.event.count({ where: { ticketStatus: { in: PENDING_TICKET_STATUSES } } }),
-    prisma.event.count({ where: { eventDate: { gte: today } } }),
-    prisma.event.count({ where: { ticketStatus: "PURCHASED", eventDate: { gte: today } } }),
+    prisma.event.count({ where: { userId, ticketStatus: { in: PENDING_TICKET_STATUSES } } }),
+    prisma.event.count({ where: { userId, eventDate: { gte: today } } }),
+    prisma.event.count({ where: { userId, ticketStatus: "PURCHASED", eventDate: { gte: today } } }),
     prisma.event.findMany({
+      where: { userId },
       select: {
         eventDate: true,
         venue: true,
@@ -77,7 +81,7 @@ export async function getDashboardStats(): Promise<DashboardStats> {
       },
     }),
     prisma.event.findMany({
-      where: { eventDate: { gte: today } },
+      where: { userId, eventDate: { gte: today } },
       orderBy: [{ eventDate: "asc" }, { startTime: "asc" }],
     }),
   ]);

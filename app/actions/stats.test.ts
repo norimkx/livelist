@@ -8,6 +8,7 @@ vi.mock("@/lib/prisma", () => ({
     },
   },
 }));
+vi.mock("@/lib/session", () => ({ requireUserId: vi.fn(async () => "user-1") }));
 
 import { prisma } from "@/lib/prisma";
 import { PENDING_TICKET_STATUSES } from "@/lib/constants";
@@ -53,20 +54,21 @@ describe("getDashboardStats — KPI/href invariants", () => {
     const yearCountArgs = mockPrisma.event.count.mock.calls[1][0];
     expect(yearCountArgs).toEqual({
       where: {
+        userId: "user-1",
         ticketStatus: "PURCHASED",
         eventDate: { gte: new Date(Date.UTC(2026, 0, 1)), lt: new Date(Date.UTC(2027, 0, 1)) },
       },
     });
   });
 
-  it("counts pendingTicketCount using the shared PENDING_TICKET_STATUSES constant", async () => {
+  it("counts pendingTicketCount using the shared PENDING_TICKET_STATUSES constant, scoped to the current user", async () => {
     mockCounts([0, 0, 0, 0, 0, 0]);
     mockFindManyCalls([], []);
 
     await getDashboardStats();
 
     const pendingArgs = mockPrisma.event.count.mock.calls[3][0];
-    expect(pendingArgs).toEqual({ where: { ticketStatus: { in: PENDING_TICKET_STATUSES } } });
+    expect(pendingArgs).toEqual({ where: { userId: "user-1", ticketStatus: { in: PENDING_TICKET_STATUSES } } });
   });
 });
 

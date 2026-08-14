@@ -1,29 +1,39 @@
 "use client";
 
 import * as React from "react";
-import { Loader2 } from "lucide-react";
+import Link from "next/link";
+import { KeyRound, Loader2 } from "lucide-react";
+import { startAuthentication } from "@simplewebauthn/browser";
 
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { login } from "@/app/actions/auth";
+import { getAuthenticationOptions, verifyAuthentication } from "@/app/actions/auth";
 
 export default function LoginPage() {
-  const [password, setPassword] = React.useState("");
   const [error, setError] = React.useState<string | null>(null);
   const [submitting, setSubmitting] = React.useState(false);
 
-  async function handleSubmit(e: React.FormEvent) {
-    e.preventDefault();
+  async function handleLogin() {
     setSubmitting(true);
     setError(null);
-    const result = await login(password);
-    if (!result.ok) {
+    try {
+      const optionsResult = await getAuthenticationOptions();
+      if (!optionsResult.ok) {
+        setError(optionsResult.error);
+        return;
+      }
+
+      const response = await startAuthentication({ optionsJSON: optionsResult.data });
+      const result = await verifyAuthentication(response);
+      if (!result.ok) {
+        setError(result.error ?? "ログインに失敗しました");
+      }
+      // On success the server action redirects; nothing left to do here.
+    } catch (e) {
+      setError("パスキーによるログインに失敗しました。もう一度お試しください。");
+    } finally {
       setSubmitting(false);
-      setError(result.error ?? "ログインに失敗しました");
     }
-    // On success the server action redirects; nothing left to do here.
   }
 
   return (
@@ -32,24 +42,17 @@ export default function LoginPage() {
         <CardHeader>
           <CardTitle>LiveList ログイン</CardTitle>
         </CardHeader>
-        <CardContent>
-          <form onSubmit={handleSubmit} className="space-y-4">
-            <div className="space-y-1.5">
-              <Label htmlFor="password">パスワード</Label>
-              <Input
-                id="password"
-                type="password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                autoFocus
-              />
-              {error && <p className="text-xs text-red-600 dark:text-red-400">{error}</p>}
-            </div>
-            <Button type="submit" className="w-full" disabled={submitting || !password}>
-              {submitting && <Loader2 className="h-4 w-4 animate-spin" />}
-              ログイン
-            </Button>
-          </form>
+        <CardContent className="space-y-4">
+          {error && <p className="text-xs text-red-600 dark:text-red-400">{error}</p>}
+          <Button type="button" className="w-full" disabled={submitting} onClick={handleLogin}>
+            {submitting ? <Loader2 className="h-4 w-4 animate-spin" /> : <KeyRound className="h-4 w-4" />}
+            パスキーでログイン
+          </Button>
+          <p className="text-center text-xs text-muted-foreground">
+            <Link href="/recover" className="underline underline-offset-2">
+              パスキーを紛失した場合はこちら
+            </Link>
+          </p>
         </CardContent>
       </Card>
     </div>

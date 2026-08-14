@@ -14,34 +14,43 @@
 
 ```bash
 cp .env.example .env
-# .env の DATABASE_URL を編集(ローカル PostgreSQL を用意してください)
+# .env の DATABASE_URL / SESSION_SECRET / WEBAUTHN_* を編集(ローカル PostgreSQL を用意してください)
 
 npm install
-npx prisma migrate dev --name init
+npx prisma migrate dev
 npm run prisma:seed   # 任意: サンプルデータ投入
 npm run dev
 ```
 
-http://localhost:3000 でダッシュボード、`/events` でライブ記録一覧を確認できます。
+http://localhost:3000 の `/register` で最初のユーザー(自動的にAdminになります)を登録してください。
+`/events` でライブ記録一覧を確認できます。
 
-## ログイン
+## ログイン・ユーザー管理
 
-`APP_PASSWORD` に設定した共有パスワードで全ページ(ics 配信を除く)をゲートします。
+パスキー(WebAuthn)による認証で、ユーザーごとにデータが分離されます。新規登録は
+Adminが発行した招待リンク(`/register?invite=...`)経由のみで、最初の1人だけは
+招待なしで登録でき自動的にAdminになります。Adminは `/admin` から招待リンクの発行・
+ユーザーのロック・削除ができます。各ユーザーは `/settings` からパスキーの追加・
+リカバリーコードの発行・アカウント削除ができます。パスキー紛失時は `/login` の
+「パスキーを紛失した場合はこちら」からリカバリーコードで復旧できます。
+
 未ログインでアクセスすると `/login` にリダイレクトされます。ics カレンダー配信
-(`/api/calendar.ics`) はカレンダーアプリが購読できるよう認証対象外です。
+(`/api/calendar/[token].ics`、ユーザーごとの推測不可能なURL)はカレンダーアプリが
+購読できるよう認証対象外です。
 
 ## ics カレンダー購読
 
-`GET /api/calendar.ics` が参加記録を iCalendar 形式で返します。ダッシュボードの
-「カレンダー購読 (ics)」カードから URL をコピーし、Google カレンダーの
-「他のカレンダーを追加 > URL で追加」等に登録してください。すべてのチケット状況
-の記録が配信対象になります。
+`GET /api/calendar/[token].ics` がそのユーザーの参加記録のみを iCalendar 形式で
+返します。`/settings` の「カレンダー配信 (ics)」からURLをコピーし、Google
+カレンダーの「他のカレンダーを追加 > URL で追加」等に登録してください。すべての
+チケット状況の記録が配信対象になります。URLは再発行(ローテーション)できます。
 
 ## Railway へのデプロイ
 
 1. GitHub リポジトリを Railway に接続
 2. PostgreSQL プラグインを追加し、`DATABASE_URL` を Web サービスの環境変数に接続
-3. `APP_PASSWORD` に強力なパスワードを設定
+3. `SESSION_SECRET` に強力なランダム値、`WEBAUTHN_RP_ID`/`WEBAUTHN_ORIGIN` に実際の
+   デプロイドメインに一致する値を設定(`.env.example` のコメント参照)
 4. `railway.json` の設定により Dockerfile ビルドが自動実行されます
 5. コンテナ起動時に `docker-entrypoint.sh` が `prisma migrate deploy` を実行してからアプリを起動します
 
