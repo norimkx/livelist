@@ -6,12 +6,16 @@ import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
 import { isNavLinkActive, navLinks } from "@/components/nav-links";
 
-export function BottomNav() {
+const HIDDEN_PATHS = new Set(["/login", "/register", "/recover"]);
+
+export function BottomNav({ isAdmin = false }: { isAdmin?: boolean }) {
   const pathname = usePathname();
 
-  if (pathname === "/login") {
+  if (HIDDEN_PATHS.has(pathname)) {
     return null;
   }
+
+  const links = navLinks.filter((link) => !link.adminOnly || isAdmin);
 
   return (
     <nav
@@ -22,7 +26,7 @@ export function BottomNav() {
       )}
     >
       <div className="flex h-14 items-stretch justify-around">
-        {navLinks.map(({ href, label, icon: Icon }) => {
+        {links.map(({ href, label, icon: Icon }) => {
           const active = isNavLinkActive(pathname, href);
           return (
             <Link

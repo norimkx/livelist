@@ -9,12 +9,16 @@ import { Button } from "@/components/ui/button";
 import { logout } from "@/app/actions/auth";
 import { isNavLinkActive, navLinks } from "@/components/nav-links";
 
-export function NavBar() {
+const HIDDEN_PATHS = new Set(["/login", "/register", "/recover"]);
+
+export function NavBar({ isAdmin = false }: { isAdmin?: boolean }) {
   const pathname = usePathname();
 
-  if (pathname === "/login") {
+  if (HIDDEN_PATHS.has(pathname)) {
     return null;
   }
+
+  const links = navLinks.filter((link) => !link.adminOnly || isAdmin);
 
   return (
     <header className="sticky top-0 z-40 border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
@@ -25,7 +29,7 @@ export function NavBar() {
         </Link>
         <nav className="flex items-center gap-1">
           <div className="hidden items-center gap-1 sm:flex">
-            {navLinks.map(({ href, label, icon: Icon }) => {
+            {links.map(({ href, label, icon: Icon }) => {
               const active = isNavLinkActive(pathname, href);
               return (
                 <Link

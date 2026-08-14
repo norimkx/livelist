@@ -8,14 +8,14 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/components/ui/toast-provider";
 
-export function IcsSubscribeCard() {
+export function IcsSubscribeCard({ calendarFeedToken }: { calendarFeedToken: string }) {
   const [copied, setCopied] = React.useState(false);
   const [url, setUrl] = React.useState("");
   const { toast } = useToast();
 
   React.useEffect(() => {
-    setUrl(`${window.location.origin}/api/calendar.ics`);
-  }, []);
+    setUrl(`${window.location.origin}/api/calendar/${calendarFeedToken}.ics`);
+  }, [calendarFeedToken]);
 
   async function handleCopy() {
     try {

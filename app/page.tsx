@@ -1,6 +1,8 @@
 import { Ticket, PartyPopper, CalendarCheck, MapPinned, CalendarClock, JapaneseYen } from "lucide-react";
 
 import { getDashboardStats } from "@/app/actions/stats";
+import { prisma } from "@/lib/prisma";
+import { requireUserId } from "@/lib/session";
 import { KpiCard } from "@/components/dashboard/kpi-card";
 import { MonthlyStatusChartCard } from "@/components/dashboard/monthly-status-chart-card";
 import { IcsSubscribeCard } from "@/components/dashboard/ics-subscribe-card";
@@ -9,7 +11,11 @@ import { UpcomingEventsCard } from "@/components/dashboard/upcoming-events-card"
 export const dynamic = "force-dynamic";
 
 export default async function DashboardPage() {
-  const stats = await getDashboardStats();
+  const userId = await requireUserId();
+  const [stats, user] = await Promise.all([
+    getDashboardStats(),
+    prisma.user.findUniqueOrThrow({ where: { id: userId }, select: { calendarFeedToken: true } }),
+  ]);
   const currentYear = stats.currentYear;
 
   return (
@@ -78,7 +84,7 @@ export default async function DashboardPage() {
         <UpcomingEventsCard events={stats.upcomingEvents} />
       </div>
 
-      <IcsSubscribeCard />
+      <IcsSubscribeCard calendarFeedToken={user.calendarFeedToken} />
     </div>
   );
 }
