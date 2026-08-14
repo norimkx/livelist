@@ -159,3 +159,68 @@ describe("getDashboardStats — totals and monthly buckets", () => {
     expect(y2025Dec.PURCHASED).toBe(1);
   });
 });
+
+describe("getDashboardStats — unsettledAmount", () => {
+  it("sums unsettled amounts only for PURCHASED/NOT_ATTENDED events", async () => {
+    mockCounts([0, 0, 0, 0, 0, 0]);
+    const companions = [
+      { id: "a", name: "A", reimbursed: true },
+      { id: "b", name: "B", reimbursed: false },
+    ];
+    const allEvents = [
+      // ticketCount 3 -> perPerson = ceil(9000/3) = 3000, unsettled count = 1 -> 3000
+      {
+        eventDate: new Date(Date.UTC(2026, 0, 10)),
+        venue: "A",
+        ticketStatus: "PURCHASED",
+        totalAmount: 9000,
+        ticketCount: 3,
+        companions,
+      },
+      // Same shape but NOT_ATTENDED — still counted (money was spent).
+      {
+        eventDate: new Date(Date.UTC(2026, 0, 20)),
+        venue: "B",
+        ticketStatus: "NOT_ATTENDED",
+        totalAmount: 9000,
+        ticketCount: 3,
+        companions,
+      },
+      // APPLIED — excluded even though the fields are populated.
+      {
+        eventDate: new Date(Date.UTC(2026, 1, 1)),
+        venue: "C",
+        ticketStatus: "APPLIED",
+        totalAmount: 9000,
+        ticketCount: 3,
+        companions,
+      },
+      // PURCHASED but ticketCount 1 (solo) — contributes 0.
+      {
+        eventDate: new Date(Date.UTC(2026, 1, 5)),
+        venue: "D",
+        ticketStatus: "PURCHASED",
+        totalAmount: 5000,
+        ticketCount: 1,
+        companions: [],
+      },
+    ];
+    mockFindManyCalls(allEvents, []);
+
+    const stats = await getDashboardStats();
+
+    expect(stats.unsettledAmount).toBe(6000);
+  });
+
+  it("is 0 when no events have money fields set", async () => {
+    mockCounts([0, 0, 0, 0, 0, 0]);
+    const allEvents = [
+      { eventDate: new Date(Date.UTC(2026, 0, 10)), venue: "A", ticketStatus: "PURCHASED" },
+    ];
+    mockFindManyCalls(allEvents, []);
+
+    const stats = await getDashboardStats();
+
+    expect(stats.unsettledAmount).toBe(0);
+  });
+});

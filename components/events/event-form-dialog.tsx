@@ -19,24 +19,25 @@ import { AutocompleteInput } from "@/components/ui/autocomplete-input";
 import { Checkbox } from "@/components/ui/checkbox";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { CollapsibleSection } from "@/components/ui/collapsible-section";
-import { CompanionListField, type Companion } from "@/components/events/companion-list-field";
+import { CompanionListField } from "@/components/events/companion-list-field";
 import { LinkListField, type LinkItem } from "@/components/events/link-list-field";
 import { TICKET_STATUS_OPTIONS } from "@/lib/constants";
 import { isValidTime, defaultEndTime, isOvernight } from "@/lib/time";
-import { formatYen, perPersonAmount } from "@/lib/format";
+import {
+  formatYen,
+  parseCompanions,
+  perPersonAmount,
+  syncCompanionsToTicketCount,
+  type Companion,
+} from "@/lib/format";
 import { createEvent, updateEvent, listVenueSuggestions } from "@/app/actions/events";
 import { useToast } from "@/components/ui/toast-provider";
-import { Loader2 } from "lucide-react";
+import { Loader2, Minus, Plus } from "lucide-react";
 
-function parseCompanions(json: unknown): Companion[] {
-  if (!Array.isArray(json)) return [];
-  return json.flatMap((item) => {
-    if (typeof item !== "object" || item === null) return [];
-    const obj = item as Record<string, unknown>;
-    if (typeof obj.id !== "string" || typeof obj.name !== "string") return [];
-    return [{ id: obj.id, name: obj.name, reimbursed: obj.reimbursed === true }];
-  });
-}
+// Companion rows are auto-generated from ticketCount, so the array can never
+// exceed the companionSchema.max(50) limit as long as ticketCount stays
+// within this bound (50 companions + the ticket holder).
+const MAX_TICKET_COUNT = 51;
 
 function parseLinks(json: unknown): LinkItem[] {
   if (!Array.isArray(json)) return [];
@@ -128,7 +129,17 @@ export function EventFormDialog({ open, onOpenChange, event, onSaved }: EventFor
 
   React.useEffect(() => {
     if (open) {
-      const nextForm = event ? fromEvent(event) : emptyForm();
+      const loadedForm = event ? fromEvent(event) : emptyForm();
+      const nextForm: FormState = {
+        ...loadedForm,
+        // Self-heals any pre-existing data where companions.length doesn't
+        // match ticketCount - 1 (e.g. events saved before this UI required
+        // them to stay in sync).
+        companions: syncCompanionsToTicketCount(
+          loadedForm.companions,
+          loadedForm.ticketCount === "" ? null : Number(loadedForm.ticketCount)
+        ),
+      };
       setForm(nextForm);
       setDetailsOpen(
         Boolean(
@@ -166,6 +177,31 @@ export function EventFormDialog({ open, onOpenChange, event, onSaved }: EventFor
           ? isOvernight(prev.startTime, next)
           : prev.isOvernightEnd;
       return { ...prev, endTime: next, isOvernightEnd: nextOvernight };
+    });
+  }
+
+  function setTicketCount(prev: FormState, nextTicketCount: string): FormState {
+    const ticketCountNum = nextTicketCount === "" ? null : Number(nextTicketCount);
+    return {
+      ...prev,
+      ticketCount: nextTicketCount,
+      companions: syncCompanionsToTicketCount(prev.companions, ticketCountNum),
+    };
+  }
+
+  function incrementTicketCount() {
+    setForm((prev) => {
+      const current = prev.ticketCount === "" ? 0 : Number(prev.ticketCount);
+      if (current >= MAX_TICKET_COUNT) return prev;
+      return setTicketCount(prev, String(current + 1));
+    });
+  }
+
+  function decrementTicketCount() {
+    setForm((prev) => {
+      const current = prev.ticketCount === "" ? 0 : Number(prev.ticketCount);
+      if (current <= 0) return prev;
+      return setTicketCount(prev, current <= 1 ? "" : String(current - 1));
     });
   }
 
@@ -343,15 +379,34 @@ export function EventFormDialog({ open, onOpenChange, event, onSaved }: EventFor
                 )}
               </div>
               <div className="space-y-1.5">
-                <Label htmlFor="ticketCount">チケット枚数</Label>
-                <Input
-                  id="ticketCount"
-                  type="number"
-                  inputMode="numeric"
-                  min={1}
-                  value={form.ticketCount}
-                  onChange={(e) => setForm((p) => ({ ...p, ticketCount: e.target.value }))}
-                />
+                <Label id="ticketCount-label">チケット枚数</Label>
+                <div className="flex items-center gap-1.5" role="group" aria-labelledby="ticketCount-label">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="icon"
+                    className="h-9 w-9 shrink-0"
+                    onClick={decrementTicketCount}
+                    disabled={form.ticketCount === ""}
+                    aria-label="チケット枚数を減らす"
+                  >
+                    <Minus className="h-4 w-4" />
+                  </Button>
+                  <div className="flex h-9 flex-1 items-center justify-center rounded-md border border-input text-sm tabular-nums">
+                    {form.ticketCount || "―"}
+                  </div>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="icon"
+                    className="h-9 w-9 shrink-0"
+                    onClick={incrementTicketCount}
+                    disabled={Number(form.ticketCount || 0) >= MAX_TICKET_COUNT}
+                    aria-label="チケット枚数を増やす"
+                  >
+                    <Plus className="h-4 w-4" />
+                  </Button>
+                </div>
                 {errors.ticketCount && (
                   <p className="text-xs text-red-600 dark:text-red-400">{errors.ticketCount}</p>
                 )}

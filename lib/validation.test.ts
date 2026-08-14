@@ -162,9 +162,11 @@ describe("eventFormSchema", () => {
       expect(parsed.data.companions).toEqual([{ id: "c1", name: "山田太郎", reimbursed: false }]);
     });
 
-    it("rejects a companion with a missing name", () => {
+    it("accepts an unnamed companion slot (auto-generated rows may be left blank)", () => {
       const parsed = eventFormSchema.safeParse({ ...baseInput, companions: [{ id: "c1", name: "" }] });
-      expect(parsed.success).toBe(false);
+      expect(parsed.success).toBe(true);
+      if (!parsed.success) return;
+      expect(parsed.data.companions).toEqual([{ id: "c1", name: "", reimbursed: false }]);
     });
 
     it("rejects more than 50 companions", () => {

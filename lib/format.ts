@@ -60,3 +60,53 @@ export function perPersonAmount(totalAmount: number | null, ticketCount: number 
   if (!totalAmount || !ticketCount) return null;
   return Math.ceil(totalAmount / ticketCount);
 }
+
+export type Companion = { id: string; name: string; reimbursed: boolean };
+
+/** Defensively parses the raw Prisma Json value, dropping any malformed entries. */
+export function parseCompanions(json: unknown): Companion[] {
+  if (!Array.isArray(json)) return [];
+  return json.flatMap((item) => {
+    if (typeof item !== "object" || item === null) return [];
+    const obj = item as Record<string, unknown>;
+    if (typeof obj.id !== "string" || typeof obj.name !== "string") return [];
+    return [{ id: obj.id, name: obj.name, reimbursed: obj.reimbursed === true }];
+  });
+}
+
+/**
+ * Companion rows are auto-generated from ticketCount (one slot per person
+ * besides the ticket holder), so this resizes the array to match whenever
+ * ticketCount changes — padding with blank rows when growing, truncating
+ * from the end (preserving earlier rows' names/reimbursed state) when
+ * shrinking. ticketCount < 2 (including unset) collapses to no rows.
+ */
+export function syncCompanionsToTicketCount(companions: Companion[], ticketCount: number | null): Companion[] {
+  const target = ticketCount && ticketCount >= 2 ? ticketCount - 1 : 0;
+  if (companions.length === target) return companions;
+  if (companions.length > target) return companions.slice(0, target);
+  const padding = Array.from({ length: target - companions.length }, () => ({
+    id: crypto.randomUUID(),
+    name: "",
+    reimbursed: false,
+  }));
+  return [...companions, ...padding];
+}
+
+/** How many of the (ticketCount - 1) non-self tickets are still unsettled. */
+export function unsettledCompanionCount(ticketCount: number | null, companions: Companion[]): number {
+  if (!ticketCount || ticketCount < 2) return 0;
+  const settledCount = companions.filter((c) => c.reimbursed).length;
+  return Math.max(0, ticketCount - 1 - settledCount);
+}
+
+/** Total yen still owed to the ticket holder for this event's bulk purchase. */
+export function unsettledAmount(
+  totalAmount: number | null,
+  ticketCount: number | null,
+  companions: Companion[]
+): number {
+  const perPerson = perPersonAmount(totalAmount, ticketCount);
+  if (perPerson == null) return 0;
+  return unsettledCompanionCount(ticketCount, companions) * perPerson;
+}
