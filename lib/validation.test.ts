@@ -115,4 +115,109 @@ describe("eventFormSchema", () => {
       expect(parsed.success).toBe(false);
     });
   });
+
+  describe("totalAmount / ticketCount", () => {
+    it("collapses empty string and undefined to null", () => {
+      const parsed = eventFormSchema.safeParse({ ...baseInput, totalAmount: "", ticketCount: undefined });
+      expect(parsed.success).toBe(true);
+      if (!parsed.success) return;
+      expect(parsed.data.totalAmount).toBeNull();
+      expect(parsed.data.ticketCount).toBeNull();
+    });
+
+    it("coerces a valid numeric string", () => {
+      const parsed = eventFormSchema.safeParse({ ...baseInput, totalAmount: "12000", ticketCount: "3" });
+      expect(parsed.success).toBe(true);
+      if (!parsed.success) return;
+      expect(parsed.data.totalAmount).toBe(12000);
+      expect(parsed.data.ticketCount).toBe(3);
+    });
+
+    it("rejects zero and negative values", () => {
+      expect(eventFormSchema.safeParse({ ...baseInput, totalAmount: 0 }).success).toBe(false);
+      expect(eventFormSchema.safeParse({ ...baseInput, totalAmount: -100 }).success).toBe(false);
+    });
+
+    it("rejects a non-numeric string", () => {
+      const parsed = eventFormSchema.safeParse({ ...baseInput, totalAmount: "abc" });
+      expect(parsed.success).toBe(false);
+    });
+  });
+
+  describe("companions", () => {
+    it("defaults to an empty array when omitted", () => {
+      const parsed = eventFormSchema.safeParse(baseInput);
+      expect(parsed.success).toBe(true);
+      if (!parsed.success) return;
+      expect(parsed.data.companions).toEqual([]);
+    });
+
+    it("accepts a valid companion and defaults reimbursed to false", () => {
+      const parsed = eventFormSchema.safeParse({
+        ...baseInput,
+        companions: [{ id: "c1", name: "山田太郎" }],
+      });
+      expect(parsed.success).toBe(true);
+      if (!parsed.success) return;
+      expect(parsed.data.companions).toEqual([{ id: "c1", name: "山田太郎", reimbursed: false }]);
+    });
+
+    it("rejects a companion with a missing name", () => {
+      const parsed = eventFormSchema.safeParse({ ...baseInput, companions: [{ id: "c1", name: "" }] });
+      expect(parsed.success).toBe(false);
+    });
+
+    it("rejects more than 50 companions", () => {
+      const companions = Array.from({ length: 51 }, (_, i) => ({ id: `c${i}`, name: `person${i}` }));
+      const parsed = eventFormSchema.safeParse({ ...baseInput, companions });
+      expect(parsed.success).toBe(false);
+    });
+  });
+
+  describe("links", () => {
+    it("defaults to an empty array when omitted", () => {
+      const parsed = eventFormSchema.safeParse(baseInput);
+      expect(parsed.success).toBe(true);
+      if (!parsed.success) return;
+      expect(parsed.data.links).toEqual([]);
+    });
+
+    it("accepts a valid link", () => {
+      const parsed = eventFormSchema.safeParse({
+        ...baseInput,
+        links: [{ id: "l1", url: "https://example.com", label: "HP" }],
+      });
+      expect(parsed.success).toBe(true);
+      if (!parsed.success) return;
+      expect(parsed.data.links).toEqual([{ id: "l1", url: "https://example.com", label: "HP" }]);
+    });
+
+    it("rejects an invalid URL with the Japanese error message", () => {
+      const parsed = eventFormSchema.safeParse({
+        ...baseInput,
+        links: [{ id: "l1", url: "not-a-url", label: "HP" }],
+      });
+      expect(parsed.success).toBe(false);
+      if (parsed.success) return;
+      expect(parsed.error.issues.some((issue) => issue.message === "URLの形式が正しくありません")).toBe(true);
+    });
+
+    it("rejects a link with an empty label", () => {
+      const parsed = eventFormSchema.safeParse({
+        ...baseInput,
+        links: [{ id: "l1", url: "https://example.com", label: "" }],
+      });
+      expect(parsed.success).toBe(false);
+    });
+
+    it("rejects more than 20 links", () => {
+      const links = Array.from({ length: 21 }, (_, i) => ({
+        id: `l${i}`,
+        url: "https://example.com",
+        label: "HP",
+      }));
+      const parsed = eventFormSchema.safeParse({ ...baseInput, links });
+      expect(parsed.success).toBe(false);
+    });
+  });
 });

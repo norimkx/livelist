@@ -1,6 +1,14 @@
 import { describe, it, expect } from "vitest";
 
-import { eventDateOnly, formatEventDate, formatEventDateOnly, formatEventMonthDay, toJstMidnightUtc } from "./format";
+import {
+  eventDateOnly,
+  formatEventDate,
+  formatEventDateOnly,
+  formatEventMonthDay,
+  formatYen,
+  perPersonAmount,
+  toJstMidnightUtc,
+} from "./format";
 
 describe("toJstMidnightUtc", () => {
   it("keeps an instant before the JST-midnight boundary on the same JST day", () => {
@@ -46,5 +54,34 @@ describe("eventDateOnly", () => {
   it("strips any time-of-day component, keeping the UTC Y/M/D", () => {
     const result = eventDateOnly({ eventDate: new Date(Date.UTC(2024, 5, 15, 23, 59, 59)) });
     expect(result.toISOString()).toBe("2024-06-15T00:00:00.000Z");
+  });
+});
+
+describe("formatYen", () => {
+  it("formats a whole-yen amount with no decimal places", () => {
+    expect(formatYen(12345)).toBe("￥12,345");
+  });
+
+  it("formats zero", () => {
+    expect(formatYen(0)).toBe("￥0");
+  });
+});
+
+describe("perPersonAmount", () => {
+  it("divides evenly when totalAmount is a multiple of ticketCount", () => {
+    expect(perPersonAmount(12000, 3)).toBe(4000);
+  });
+
+  it("rounds up when the split doesn't divide evenly", () => {
+    expect(perPersonAmount(10000, 3)).toBe(3334);
+  });
+
+  it("returns null when totalAmount is missing", () => {
+    expect(perPersonAmount(null, 3)).toBeNull();
+  });
+
+  it("returns null when ticketCount is missing or zero", () => {
+    expect(perPersonAmount(10000, null)).toBeNull();
+    expect(perPersonAmount(10000, 0)).toBeNull();
   });
 });

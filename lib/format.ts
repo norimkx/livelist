@@ -50,3 +50,13 @@ export function eventDateOnly(event: Pick<Event, "eventDate">): Date {
   const d = new Date(event.eventDate);
   return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()));
 }
+
+export function formatYen(amount: number): string {
+  return new Intl.NumberFormat("ja-JP", { style: "currency", currency: "JPY" }).format(amount);
+}
+
+/** Rounds up so a bulk-ticket collector never comes up short when splitting totalAmount across ticketCount people. */
+export function perPersonAmount(totalAmount: number | null, ticketCount: number | null): number | null {
+  if (!totalAmount || !ticketCount) return null;
+  return Math.ceil(totalAmount / ticketCount);
+}
