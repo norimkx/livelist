@@ -18,11 +18,36 @@ import { DatePicker } from "@/components/ui/date-picker";
 import { AutocompleteInput } from "@/components/ui/autocomplete-input";
 import { Checkbox } from "@/components/ui/checkbox";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { CollapsibleSection } from "@/components/ui/collapsible-section";
+import { CompanionListField } from "@/components/events/companion-list-field";
+import { LinkListField, type LinkItem } from "@/components/events/link-list-field";
 import { TICKET_STATUS_OPTIONS } from "@/lib/constants";
 import { isValidTime, defaultEndTime, isOvernight } from "@/lib/time";
+import {
+  formatYen,
+  parseCompanions,
+  perPersonAmount,
+  syncCompanionsToTicketCount,
+  type Companion,
+} from "@/lib/format";
 import { createEvent, updateEvent, listVenueSuggestions } from "@/app/actions/events";
 import { useToast } from "@/components/ui/toast-provider";
-import { Loader2 } from "lucide-react";
+import { Loader2, Minus, Plus } from "lucide-react";
+
+// Companion rows are auto-generated from ticketCount, so the array can never
+// exceed the companionSchema.max(50) limit as long as ticketCount stays
+// within this bound (50 companions + the ticket holder).
+const MAX_TICKET_COUNT = 51;
+
+function parseLinks(json: unknown): LinkItem[] {
+  if (!Array.isArray(json)) return [];
+  return json.flatMap((item) => {
+    if (typeof item !== "object" || item === null) return [];
+    const obj = item as Record<string, unknown>;
+    if (typeof obj.id !== "string" || typeof obj.url !== "string" || typeof obj.label !== "string") return [];
+    return [{ id: obj.id, url: obj.url, label: obj.label }];
+  });
+}
 
 type EventFormDialogProps = {
   open: boolean;
@@ -40,6 +65,10 @@ type FormState = {
   isOvernightEnd: boolean;
   venue: string;
   ticketStatus: TicketStatus;
+  totalAmount: string;
+  ticketCount: string;
+  companions: Companion[];
+  links: LinkItem[];
   memo: string;
 };
 
@@ -53,6 +82,10 @@ function emptyForm(): FormState {
     isOvernightEnd: false,
     venue: "",
     ticketStatus: "NOT_PURCHASED",
+    totalAmount: "",
+    ticketCount: "",
+    companions: [],
+    links: [],
     memo: "",
   };
 }
@@ -67,6 +100,10 @@ function fromEvent(event: Event): FormState {
     isOvernightEnd: event.isOvernightEnd,
     venue: event.venue,
     ticketStatus: event.ticketStatus,
+    totalAmount: event.totalAmount != null ? String(event.totalAmount) : "",
+    ticketCount: event.ticketCount != null ? String(event.ticketCount) : "",
+    companions: parseCompanions(event.companions),
+    links: parseLinks(event.links),
     memo: event.memo ?? "",
   };
 }
@@ -77,6 +114,7 @@ export function EventFormDialog({ open, onOpenChange, event, onSaved }: EventFor
   const [venueSuggestions, setVenueSuggestions] = React.useState<string[]>([]);
   const [errors, setErrors] = React.useState<Record<string, string>>({});
   const [submitting, setSubmitting] = React.useState(false);
+  const [detailsOpen, setDetailsOpen] = React.useState(false);
   // Tracks whether the overnight checkbox was set by the user directly,
   // so auto-derivation from start/end times doesn't clobber their choice.
   const overnightTouchedRef = React.useRef(false);
@@ -91,7 +129,27 @@ export function EventFormDialog({ open, onOpenChange, event, onSaved }: EventFor
 
   React.useEffect(() => {
     if (open) {
-      setForm(event ? fromEvent(event) : emptyForm());
+      const loadedForm = event ? fromEvent(event) : emptyForm();
+      const nextForm: FormState = {
+        ...loadedForm,
+        // Self-heals any pre-existing data where companions.length doesn't
+        // match ticketCount - 1 (e.g. events saved before this UI required
+        // them to stay in sync).
+        companions: syncCompanionsToTicketCount(
+          loadedForm.companions,
+          loadedForm.ticketCount === "" ? null : Number(loadedForm.ticketCount)
+        ),
+      };
+      setForm(nextForm);
+      setDetailsOpen(
+        Boolean(
+          nextForm.totalAmount ||
+            nextForm.ticketCount ||
+            nextForm.companions.length ||
+            nextForm.links.length ||
+            nextForm.memo
+        )
+      );
       setErrors({});
       overnightTouchedRef.current = false;
       endTimeAutoRef.current = !event?.endTime;
@@ -122,6 +180,31 @@ export function EventFormDialog({ open, onOpenChange, event, onSaved }: EventFor
     });
   }
 
+  function setTicketCount(prev: FormState, nextTicketCount: string): FormState {
+    const ticketCountNum = nextTicketCount === "" ? null : Number(nextTicketCount);
+    return {
+      ...prev,
+      ticketCount: nextTicketCount,
+      companions: syncCompanionsToTicketCount(prev.companions, ticketCountNum),
+    };
+  }
+
+  function incrementTicketCount() {
+    setForm((prev) => {
+      const current = prev.ticketCount === "" ? 0 : Number(prev.ticketCount);
+      if (current >= MAX_TICKET_COUNT) return prev;
+      return setTicketCount(prev, String(current + 1));
+    });
+  }
+
+  function decrementTicketCount() {
+    setForm((prev) => {
+      const current = prev.ticketCount === "" ? 0 : Number(prev.ticketCount);
+      if (current <= 0) return prev;
+      return setTicketCount(prev, current <= 1 ? "" : String(current - 1));
+    });
+  }
+
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setSubmitting(true);
@@ -136,6 +219,10 @@ export function EventFormDialog({ open, onOpenChange, event, onSaved }: EventFor
       isOvernightEnd: form.isOvernightEnd,
       venue: form.venue,
       ticketStatus: form.ticketStatus,
+      totalAmount: form.totalAmount === "" ? null : Number(form.totalAmount),
+      ticketCount: form.ticketCount === "" ? null : Number(form.ticketCount),
+      companions: form.companions,
+      links: form.links,
       memo: form.memo || null,
     };
 
@@ -156,9 +243,15 @@ export function EventFormDialog({ open, onOpenChange, event, onSaved }: EventFor
     onSaved?.();
   }
 
+  const perPerson = perPersonAmount(
+    form.totalAmount ? Number(form.totalAmount) : null,
+    form.ticketCount ? Number(form.ticketCount) : null
+  );
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
+        fullscreenOnMobile
         className="sm:max-w-xl"
         onOpenAutoFocus={(e) => {
           // Editing an existing record is often just to view its details
@@ -167,11 +260,12 @@ export function EventFormDialog({ open, onOpenChange, event, onSaved }: EventFor
           if (event) e.preventDefault();
         }}
       >
-        <DialogHeader>
+        <DialogHeader className="shrink-0 border-b px-4 py-3 pr-10 sm:border-0 sm:px-0 sm:py-0 sm:pr-0">
           <DialogTitle>{event ? "ライブ記録を編集" : "ライブ記録を登録"}</DialogTitle>
         </DialogHeader>
 
-        <form onSubmit={handleSubmit} className="space-y-4">
+        <form onSubmit={handleSubmit} className="flex flex-1 flex-col overflow-hidden sm:contents">
+          <div className="flex-1 space-y-4 overflow-y-auto px-4 py-4 sm:overflow-visible sm:p-0">
           <div className="space-y-1.5">
             <Label htmlFor="title">
               タイトル<span className="text-red-600 dark:text-red-400 ml-0.5">*</span>
@@ -268,17 +362,80 @@ export function EventFormDialog({ open, onOpenChange, event, onSaved }: EventFor
             </RadioGroup>
           </div>
 
-          <div className="space-y-1.5">
-            <Label htmlFor="memo">メモ</Label>
-            <Textarea
-              id="memo"
-              rows={4}
-              value={form.memo}
-              onChange={(e) => setForm((p) => ({ ...p, memo: e.target.value }))}
-            />
-          </div>
+          <CollapsibleSection title="詳細情報" open={detailsOpen} onOpenChange={setDetailsOpen}>
+            <div className="grid grid-cols-2 gap-3">
+              <div className="space-y-1.5">
+                <Label htmlFor="totalAmount">合計金額</Label>
+                <Input
+                  id="totalAmount"
+                  type="number"
+                  inputMode="numeric"
+                  min={0}
+                  value={form.totalAmount}
+                  onChange={(e) => setForm((p) => ({ ...p, totalAmount: e.target.value }))}
+                />
+                {errors.totalAmount && (
+                  <p className="text-xs text-red-600 dark:text-red-400">{errors.totalAmount}</p>
+                )}
+              </div>
+              <div className="space-y-1.5">
+                <Label id="ticketCount-label">チケット枚数</Label>
+                <div className="flex items-center gap-1.5" role="group" aria-labelledby="ticketCount-label">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="icon"
+                    className="h-9 w-9 shrink-0"
+                    onClick={decrementTicketCount}
+                    disabled={form.ticketCount === ""}
+                    aria-label="チケット枚数を減らす"
+                  >
+                    <Minus className="h-4 w-4" />
+                  </Button>
+                  <div className="flex h-9 flex-1 items-center justify-center rounded-md border border-input text-sm tabular-nums">
+                    {form.ticketCount || "―"}
+                  </div>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="icon"
+                    className="h-9 w-9 shrink-0"
+                    onClick={incrementTicketCount}
+                    disabled={Number(form.ticketCount || 0) >= MAX_TICKET_COUNT}
+                    aria-label="チケット枚数を増やす"
+                  >
+                    <Plus className="h-4 w-4" />
+                  </Button>
+                </div>
+                {errors.ticketCount && (
+                  <p className="text-xs text-red-600 dark:text-red-400">{errors.ticketCount}</p>
+                )}
+              </div>
+            </div>
+            {perPerson != null && (
+              <p className="text-xs text-muted-foreground">1人あたり {formatYen(perPerson)}</p>
+            )}
 
-          <DialogFooter>
+            <CompanionListField
+              value={form.companions}
+              onChange={(v) => setForm((p) => ({ ...p, companions: v }))}
+            />
+
+            <LinkListField value={form.links} onChange={(v) => setForm((p) => ({ ...p, links: v }))} />
+
+            <div className="space-y-1.5">
+              <Label htmlFor="memo">メモ</Label>
+              <Textarea
+                id="memo"
+                rows={4}
+                value={form.memo}
+                onChange={(e) => setForm((p) => ({ ...p, memo: e.target.value }))}
+              />
+            </div>
+          </CollapsibleSection>
+        </div>
+
+          <DialogFooter className="shrink-0 border-t px-4 py-3 sm:border-0 sm:px-0 sm:py-0">
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
               キャンセル
             </Button>

@@ -3,8 +3,12 @@
 import type { Event, TicketStatus } from "@prisma/client";
 
 import { prisma } from "@/lib/prisma";
-import { toJstMidnightUtc } from "@/lib/format";
+import { parseCompanions, toJstMidnightUtc, unsettledAmount } from "@/lib/format";
 import { PENDING_TICKET_STATUSES, TICKET_STATUS_OPTIONS } from "@/lib/constants";
+
+// Statuses where a real payment has actually happened, so an unsettled
+// bulk-purchase balance is meaningful (excludes LOST/NOT_PURCHASED/APPLIED).
+const SETTLEABLE_TICKET_STATUSES: TicketStatus[] = ["PURCHASED", "NOT_ATTENDED"];
 
 const UPCOMING_WINDOW_DAYS = 7;
 const UPCOMING_MIN_COUNT = 3;
@@ -22,6 +26,7 @@ export type DashboardStats = {
   upcomingCount: number;
   upcomingPurchasedCount: number;
   uniqueVenueCount: number;
+  unsettledAmount: number;
   monthlyStatusCountsByYear: YearlyMonthlyStatusCounts[];
   upcomingEvents: Event[];
 };
@@ -65,7 +70,16 @@ export async function getDashboardStats(): Promise<DashboardStats> {
     prisma.event.count({ where: { ticketStatus: { in: PENDING_TICKET_STATUSES } } }),
     prisma.event.count({ where: { eventDate: { gte: today } } }),
     prisma.event.count({ where: { ticketStatus: "PURCHASED", eventDate: { gte: today } } }),
-    prisma.event.findMany({ select: { eventDate: true, venue: true, ticketStatus: true } }),
+    prisma.event.findMany({
+      select: {
+        eventDate: true,
+        venue: true,
+        ticketStatus: true,
+        totalAmount: true,
+        ticketCount: true,
+        companions: true,
+      },
+    }),
     prisma.event.findMany({
       where: { eventDate: { gte: today } },
       orderBy: [{ eventDate: "asc" }, { startTime: "asc" }],
@@ -96,10 +110,15 @@ export async function getDashboardStats(): Promise<DashboardStats> {
     return months;
   }
   ensureYear(currentYear);
+  let unsettledTotal = 0;
   for (const e of allEvents) {
     const months = ensureYear(e.eventDate.getUTCFullYear());
     const bucket = months.get(e.eventDate.getUTCMonth() + 1)!;
     bucket[e.ticketStatus] += 1;
+
+    if (SETTLEABLE_TICKET_STATUSES.includes(e.ticketStatus)) {
+      unsettledTotal += unsettledAmount(e.totalAmount, e.ticketCount, parseCompanions(e.companions));
+    }
   }
   const monthlyStatusCountsByYear: YearlyMonthlyStatusCounts[] = Array.from(monthlyStatusByYear.entries())
     .sort(([a], [b]) => a - b)
@@ -120,6 +139,7 @@ export async function getDashboardStats(): Promise<DashboardStats> {
     upcomingCount,
     upcomingPurchasedCount,
     uniqueVenueCount,
+    unsettledAmount: unsettledTotal,
     monthlyStatusCountsByYear,
     upcomingEvents,
   };

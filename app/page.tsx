@@ -1,4 +1,4 @@
-import { Ticket, PartyPopper, CalendarCheck, MapPinned, CalendarClock } from "lucide-react";
+import { Ticket, PartyPopper, CalendarCheck, MapPinned, CalendarClock, JapaneseYen } from "lucide-react";
 
 import { getDashboardStats } from "@/app/actions/stats";
 import { KpiCard } from "@/components/dashboard/kpi-card";
@@ -19,7 +19,7 @@ export default async function DashboardPage() {
         <p className="text-sm text-muted-foreground">これまでの参加記録のサマリーです</p>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         <KpiCard
           label="総件数"
           value={stats.totalCount}
@@ -52,6 +52,7 @@ export default async function DashboardPage() {
           href="/events?status=PENDING&sort=asc"
         />
         <KpiCard label="訪問ユニーク会場数" value={stats.uniqueVenueCount} unit="会場" icon={MapPinned} />
+        <KpiCard label="未精算合計金額" value={stats.unsettledAmount} unit="円" icon={JapaneseYen} />
       </div>
 
       <div className="grid gap-4 lg:grid-cols-3">
