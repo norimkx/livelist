@@ -1,0 +1,161 @@
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+
+vi.mock("@/lib/prisma", () => ({
+  prisma: {
+    event: {
+      count: vi.fn(),
+      findMany: vi.fn(),
+    },
+  },
+}));
+
+import { prisma } from "@/lib/prisma";
+import { PENDING_TICKET_STATUSES } from "@/lib/constants";
+import { getDashboardStats } from "./stats";
+
+type MockedPrismaEvent = {
+  event: Record<"count" | "findMany", ReturnType<typeof vi.fn>>;
+};
+
+const mockPrisma = prisma as unknown as MockedPrismaEvent;
+
+// "Today" is pinned to Aug 14 2026 (JST) for every test in this file so the
+// year/week-window boundaries used by getDashboardStats are deterministic.
+const NOW = new Date("2026-08-14T03:00:00Z"); // JST 2026-08-14 12:00
+
+beforeEach(() => {
+  vi.useFakeTimers();
+  vi.setSystemTime(NOW);
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+});
+
+function mockCounts(values: [number, number, number, number, number, number]) {
+  for (const v of values) {
+    mockPrisma.event.count.mockResolvedValueOnce(v as never);
+  }
+}
+
+function mockFindManyCalls(allEvents: unknown[], upcomingEventsAll: unknown[]) {
+  mockPrisma.event.findMany.mockResolvedValueOnce(allEvents as never).mockResolvedValueOnce(upcomingEventsAll as never);
+}
+
+describe("getDashboardStats — KPI/href invariants", () => {
+  it("counts yearCount over the whole calendar year, not just past events", async () => {
+    mockCounts([0, 0, 0, 0, 0, 0]);
+    mockFindManyCalls([], []);
+
+    await getDashboardStats();
+
+    // Call order in the source: pastPurchasedCount, yearCount, yearUpcomingCount, ...
+    const yearCountArgs = mockPrisma.event.count.mock.calls[1][0];
+    expect(yearCountArgs).toEqual({
+      where: {
+        ticketStatus: "PURCHASED",
+        eventDate: { gte: new Date(Date.UTC(2026, 0, 1)), lt: new Date(Date.UTC(2027, 0, 1)) },
+      },
+    });
+  });
+
+  it("counts pendingTicketCount using the shared PENDING_TICKET_STATUSES constant", async () => {
+    mockCounts([0, 0, 0, 0, 0, 0]);
+    mockFindManyCalls([], []);
+
+    await getDashboardStats();
+
+    const pendingArgs = mockPrisma.event.count.mock.calls[3][0];
+    expect(pendingArgs).toEqual({ where: { ticketStatus: { in: PENDING_TICKET_STATUSES } } });
+  });
+});
+
+describe("getDashboardStats — upcomingEvents window/fallback", () => {
+  it("uses the within-7-day list when it has at least 3 events", async () => {
+    mockCounts([0, 0, 0, 0, 0, 0]);
+    const upcomingEventsAll = [
+      { eventDate: new Date(Date.UTC(2026, 7, 15)) },
+      { eventDate: new Date(Date.UTC(2026, 7, 16)) },
+      { eventDate: new Date(Date.UTC(2026, 7, 17)) },
+      { eventDate: new Date(Date.UTC(2026, 8, 1)) }, // outside the 7-day window
+    ];
+    mockFindManyCalls([], upcomingEventsAll);
+
+    const stats = await getDashboardStats();
+
+    expect(stats.upcomingEvents).toHaveLength(3);
+  });
+
+  it("falls back to the first 3 (unfiltered) events when fewer than 3 fall within the window", async () => {
+    mockCounts([0, 0, 0, 0, 0, 0]);
+    const upcomingEventsAll = [
+      { eventDate: new Date(Date.UTC(2026, 7, 15)) }, // within window
+      { eventDate: new Date(Date.UTC(2026, 8, 1)) }, // outside window
+      { eventDate: new Date(Date.UTC(2026, 8, 5)) }, // outside window
+    ];
+    mockFindManyCalls([], upcomingEventsAll);
+
+    const stats = await getDashboardStats();
+
+    expect(stats.upcomingEvents).toHaveLength(3);
+    expect(stats.upcomingEvents).toEqual(upcomingEventsAll);
+  });
+
+  it("does not pad the fallback when fewer than 3 events exist in total", async () => {
+    mockCounts([0, 0, 0, 0, 0, 0]);
+    const upcomingEventsAll = [{ eventDate: new Date(Date.UTC(2026, 8, 1)) }];
+    mockFindManyCalls([], upcomingEventsAll);
+
+    const stats = await getDashboardStats();
+
+    expect(stats.upcomingEvents).toHaveLength(1);
+  });
+});
+
+describe("getDashboardStats — totals and monthly buckets", () => {
+  it("seeds all 12 months and all 5 ticket statuses at zero when there are no events", async () => {
+    mockCounts([0, 0, 0, 0, 0, 0]);
+    mockFindManyCalls([], []);
+
+    const stats = await getDashboardStats();
+
+    expect(stats.totalCount).toBe(0);
+    expect(stats.uniqueVenueCount).toBe(0);
+    expect(stats.monthlyStatusCountsByYear).toHaveLength(1);
+    const [{ year, data }] = stats.monthlyStatusCountsByYear;
+    expect(year).toBe(2026);
+    expect(data).toHaveLength(12);
+    for (const month of data) {
+      expect(month.PURCHASED).toBe(0);
+      expect(month.APPLIED).toBe(0);
+      expect(month.NOT_PURCHASED).toBe(0);
+      expect(month.LOST).toBe(0);
+      expect(month.NOT_ATTENDED).toBe(0);
+    }
+  });
+
+  it("derives totalCount, uniqueVenueCount, and per-year monthly buckets from allEvents", async () => {
+    mockCounts([0, 0, 0, 0, 0, 0]);
+    const allEvents = [
+      { eventDate: new Date(Date.UTC(2026, 0, 10)), venue: "A", ticketStatus: "PURCHASED" },
+      { eventDate: new Date(Date.UTC(2026, 0, 20)), venue: "B", ticketStatus: "APPLIED" },
+      { eventDate: new Date(Date.UTC(2025, 11, 31)), venue: "A", ticketStatus: "PURCHASED" },
+    ];
+    mockFindManyCalls(allEvents, []);
+
+    const stats = await getDashboardStats();
+
+    expect(stats.totalCount).toBe(3);
+    expect(stats.uniqueVenueCount).toBe(2);
+
+    const years = stats.monthlyStatusCountsByYear.map((y) => y.year);
+    expect(years).toEqual([2025, 2026]);
+
+    const y2026Jan = stats.monthlyStatusCountsByYear.find((y) => y.year === 2026)!.data[0];
+    expect(y2026Jan.PURCHASED).toBe(1);
+    expect(y2026Jan.APPLIED).toBe(1);
+
+    const y2025Dec = stats.monthlyStatusCountsByYear.find((y) => y.year === 2025)!.data[11];
+    expect(y2025Dec.PURCHASED).toBe(1);
+  });
+});
