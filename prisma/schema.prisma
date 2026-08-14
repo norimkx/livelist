@@ -25,6 +25,10 @@ model Event {
   isOvernightEnd Boolean      @default(false)
   venue          String
   ticketStatus   TicketStatus @default(NOT_PURCHASED)
+  totalAmount    Int?
+  ticketCount    Int?
+  companions     Json?
+  links          Json?
   memo           String?
   createdAt      DateTime     @default(now())
   updatedAt      DateTime     @updatedAt

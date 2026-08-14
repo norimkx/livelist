@@ -45,6 +45,8 @@ export const TICKET_STATUS_ICS_EMOJI: Record<TicketStatus, string> = {
 // (lib/event-filters.ts), which must stay in agreement.
 export const PENDING_TICKET_STATUSES: TicketStatus[] = ["NOT_PURCHASED", "APPLIED"];
 
+export const LINK_LABEL_PRESETS = ["HP", "チケット", "物販", "タイムテーブル"] as const;
+
 export function googleMapsUrl(venue: string): string {
   return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(venue)}`;
 }

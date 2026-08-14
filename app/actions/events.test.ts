@@ -61,12 +61,36 @@ describe("createEvent", () => {
         isOvernightEnd: false,
         venue: "Zepp Tokyo",
         ticketStatus: "NOT_PURCHASED",
+        totalAmount: null,
+        ticketCount: null,
+        companions: [],
+        links: [],
         memo: null,
       },
       select: { id: true },
     });
     expect(mockRevalidatePath).toHaveBeenCalledWith("/");
     expect(mockRevalidatePath).toHaveBeenCalledWith("/events");
+  });
+
+  it("passes totalAmount/ticketCount/companions/links through verbatim", async () => {
+    mockPrisma.event.create.mockResolvedValueOnce({ id: "new-id" } as never);
+
+    const companions = [{ id: "c1", name: "山田太郎", reimbursed: true }];
+    const links = [{ id: "l1", url: "https://example.com", label: "HP" }];
+
+    await createEvent({ ...validInput, totalAmount: 12000, ticketCount: 3, companions, links });
+
+    expect(mockPrisma.event.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          totalAmount: 12000,
+          ticketCount: 3,
+          companions,
+          links,
+        }),
+      })
+    );
   });
 
   it("returns a Japanese error and skips revalidation when prisma throws", async () => {
