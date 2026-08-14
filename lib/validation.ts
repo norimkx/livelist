@@ -10,6 +10,29 @@ const optionalTime = z
   .refine((v) => !v || isValidTime(v), { message: "時刻は HH:mm 形式で入力してください" })
   .transform((v) => (v ? v : null));
 
+// z.coerce.number() turns "" into NaN, which .optional() alone can't guard
+// against, so the empty-string case is handled explicitly before coercion.
+const optionalPositiveInt = z
+  .union([z.literal(""), z.coerce.number().int().positive()])
+  .optional()
+  .nullable()
+  .transform((v) => (v === "" || v == null ? null : v));
+
+const companionSchema = z.object({
+  id: z.string().min(1),
+  // Rows are auto-generated from ticketCount (see syncCompanionsToTicketCount
+  // in lib/format.ts), so the user may leave a slot unnamed and still track
+  // its reimbursed status.
+  name: z.string().trim().max(100),
+  reimbursed: z.boolean().default(false),
+});
+
+const linkSchema = z.object({
+  id: z.string().min(1),
+  url: z.string().trim().min(1, "URLを入力してください").url("URLの形式が正しくありません").max(2000),
+  label: z.string().trim().min(1, "ラベルを入力してください").max(50),
+});
+
 export const eventFormSchema = z.object({
   title: z.string().trim().min(1, "タイトルを入力してください").max(200),
   eventDate: z.coerce
@@ -23,6 +46,10 @@ export const eventFormSchema = z.object({
   ticketStatus: z
     .enum(["PURCHASED", "APPLIED", "NOT_PURCHASED", "LOST", "NOT_ATTENDED"])
     .default("NOT_PURCHASED"),
+  totalAmount: optionalPositiveInt,
+  ticketCount: optionalPositiveInt,
+  companions: z.array(companionSchema).max(50).default([]),
+  links: z.array(linkSchema).max(20).default([]),
   memo: z.string().trim().max(4000).optional().nullable().transform((v) => (v ? v : null)),
 });
 
