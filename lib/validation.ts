@@ -20,7 +20,10 @@ const optionalPositiveInt = z
 
 const companionSchema = z.object({
   id: z.string().min(1),
-  name: z.string().trim().min(1, "名前を入力してください").max(100),
+  // Rows are auto-generated from ticketCount (see syncCompanionsToTicketCount
+  // in lib/format.ts), so the user may leave a slot unnamed and still track
+  // its reimbursed status.
+  name: z.string().trim().max(100),
   reimbursed: z.boolean().default(false),
 });
 
