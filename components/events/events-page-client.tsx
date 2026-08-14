@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { useRouter } from "next/navigation";
-import type { Event, TicketStatus } from "@prisma/client";
+import type { Event } from "@prisma/client";
 import { Search, Plus, ArrowUpDown, CalendarClock, LayoutGrid, List, CalendarDays } from "lucide-react";
 
 import { Input } from "@/components/ui/input";
@@ -15,19 +15,21 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { TICKET_STATUS_OPTIONS } from "@/lib/constants";
-import { toJstMidnightUtc } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import {
+  ALL_VALUE as ALL,
+  PENDING_STATUS,
+  filterEvents,
+  sortEvents,
+  type SortOrder,
+} from "@/lib/event-filters";
 import { EventFormDialog } from "@/components/events/event-form-dialog";
 import { EventCard } from "@/components/events/event-card";
 import { EventListView } from "@/components/events/event-list-view";
 import { EventCalendarView } from "@/components/events/event-calendar-view";
 import { useIsMobile } from "@/components/events/use-is-mobile";
 
-type SortOrder = "date-desc" | "date-asc";
 type ViewMode = "calendar" | "list" | "card";
-
-const ALL = "__all__";
-const PENDING_STATUS = "PENDING";
 
 const VIEW_MODE_OPTIONS: { value: ViewMode; label: string; icon: typeof CalendarDays }[] = [
   { value: "list", label: "一覧", icon: List },
@@ -86,40 +88,10 @@ export function EventsPageClient({
   }, [initialEvents]);
 
   const filtered = React.useMemo(() => {
-    const q = query.trim().toLowerCase();
-    const today = toJstMidnightUtc(new Date());
-    let list = initialEvents.filter((e) => {
-      if (q) {
-        const matches = e.title.toLowerCase().includes(q) || e.venue.toLowerCase().includes(q);
-        if (!matches) return false;
-      }
-      const d = new Date(e.eventDate);
-      if (year !== ALL && d.getUTCFullYear() !== Number(year)) return false;
-      if (month !== ALL && d.getUTCMonth() + 1 !== Number(month)) return false;
-      if (venue !== ALL && e.venue !== venue) return false;
-      if (ticketStatus === PENDING_STATUS) {
-        if (e.ticketStatus !== "NOT_PURCHASED" && e.ticketStatus !== "APPLIED") return false;
-      } else if (ticketStatus !== ALL && e.ticketStatus !== (ticketStatus as TicketStatus)) {
-        return false;
-      }
-      if (upcomingOnly && d < today) return false;
-      return true;
-    });
-
-    list = [...list].sort((a, b) => {
-      const dateDiff = new Date(a.eventDate).getTime() - new Date(b.eventDate).getTime();
-      if (dateDiff !== 0) return sort === "date-asc" ? dateDiff : -dateDiff;
-
-      // Same-day events: order by start time too, direction-matched with the
-      // date sort. Events without a start time always sort last within the day.
-      if (a.startTime === b.startTime) return 0;
-      if (a.startTime === null) return 1;
-      if (b.startTime === null) return -1;
-      const timeDiff = a.startTime < b.startTime ? -1 : 1;
-      return sort === "date-asc" ? timeDiff : -timeDiff;
-    });
-
-    return list;
+    return sortEvents(
+      filterEvents(initialEvents, { query, year, month, venue, ticketStatus, upcomingOnly }),
+      sort
+    );
   }, [initialEvents, query, year, month, venue, ticketStatus, upcomingOnly, sort]);
 
   function openCreate() {
