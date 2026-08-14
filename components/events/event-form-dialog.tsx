@@ -173,7 +173,9 @@ export function EventFormDialog({ open, onOpenChange, event, onSaved }: EventFor
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="space-y-1.5">
-            <Label htmlFor="title">タイトル</Label>
+            <Label htmlFor="title">
+              タイトル<span className="text-red-600 dark:text-red-400 ml-0.5">*</span>
+            </Label>
             <Input
               id="title"
               value={form.title}
@@ -184,7 +186,9 @@ export function EventFormDialog({ open, onOpenChange, event, onSaved }: EventFor
           </div>
 
           <div className="space-y-1.5">
-            <Label>開催日</Label>
+            <Label>
+              開催日<span className="text-red-600 dark:text-red-400 ml-0.5">*</span>
+            </Label>
             <DatePicker value={form.eventDate} onChange={(d) => setForm((p) => ({ ...p, eventDate: d }))} />
             {errors.eventDate && <p className="text-xs text-red-600 dark:text-red-400">{errors.eventDate}</p>}
           </div>
@@ -234,7 +238,9 @@ export function EventFormDialog({ open, onOpenChange, event, onSaved }: EventFor
           </div>
 
           <div className="space-y-1.5">
-            <Label htmlFor="venue">会場</Label>
+            <Label htmlFor="venue">
+              会場<span className="text-red-600 dark:text-red-400 ml-0.5">*</span>
+            </Label>
             <AutocompleteInput
               value={form.venue}
               onChange={(v) => setForm((p) => ({ ...p, venue: v }))}
