@@ -4,7 +4,7 @@ import type { Event, TicketStatus } from "@prisma/client";
 
 import { prisma } from "@/lib/prisma";
 import { toJstMidnightUtc } from "@/lib/format";
-import { TICKET_STATUS_OPTIONS } from "@/lib/constants";
+import { PENDING_TICKET_STATUSES, TICKET_STATUS_OPTIONS } from "@/lib/constants";
 
 const UPCOMING_WINDOW_DAYS = 7;
 const UPCOMING_MIN_COUNT = 3;
@@ -62,7 +62,7 @@ export async function getDashboardStats(): Promise<DashboardStats> {
     prisma.event.count({
       where: { ticketStatus: "PURCHASED", eventDate: { gte: today, lt: yearEnd } },
     }),
-    prisma.event.count({ where: { ticketStatus: { in: ["NOT_PURCHASED", "APPLIED"] } } }),
+    prisma.event.count({ where: { ticketStatus: { in: PENDING_TICKET_STATUSES } } }),
     prisma.event.count({ where: { eventDate: { gte: today } } }),
     prisma.event.count({ where: { ticketStatus: "PURCHASED", eventDate: { gte: today } } }),
     prisma.event.findMany({ select: { eventDate: true, venue: true, ticketStatus: true } }),
