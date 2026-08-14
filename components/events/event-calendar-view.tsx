@@ -8,21 +8,10 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { TICKET_STATUS_BADGE_CLASS } from "@/lib/constants";
 import { toJstMidnightUtc } from "@/lib/format";
+import { addMonths, buildMonthGrid, dateKey, type MonthCursor } from "@/lib/calendar-grid";
 
 const WEEKDAY_LABELS = ["日", "月", "火", "水", "木", "金", "土"];
 const MAX_VISIBLE_PER_DAY = 3;
-const GRID_CELL_COUNT = 42;
-
-type MonthCursor = { year: number; month: number }; // month is 0-11, UTC-based
-
-function addMonths(cursor: MonthCursor, delta: number): MonthCursor {
-  const d = new Date(Date.UTC(cursor.year, cursor.month + delta, 1));
-  return { year: d.getUTCFullYear(), month: d.getUTCMonth() };
-}
-
-function dateKey(y: number, m: number, d: number): string {
-  return `${y}-${String(m + 1).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
-}
 
 export function EventCalendarView({
   events,
@@ -66,17 +55,7 @@ export function EventCalendarView({
     return map;
   }, [events]);
 
-  const cells = React.useMemo(() => {
-    const first = new Date(Date.UTC(cursor.year, cursor.month, 1));
-    const gridStart = new Date(first);
-    gridStart.setUTCDate(gridStart.getUTCDate() - first.getUTCDay());
-
-    return Array.from({ length: GRID_CELL_COUNT }, (_, i) => {
-      const d = new Date(gridStart);
-      d.setUTCDate(d.getUTCDate() + i);
-      return d;
-    });
-  }, [cursor]);
+  const cells = React.useMemo(() => buildMonthGrid(cursor.year, cursor.month), [cursor]);
 
   return (
     <div className="overflow-hidden rounded-lg border">

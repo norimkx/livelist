@@ -40,6 +40,11 @@ export const TICKET_STATUS_ICS_EMOJI: Record<TicketStatus, string> = {
   NOT_ATTENDED: "🙅",
 };
 
+// The two statuses that count as "still pending" — used both by the
+// dashboard KPI (app/actions/stats.ts) and the events-page filter
+// (lib/event-filters.ts), which must stay in agreement.
+export const PENDING_TICKET_STATUSES: TicketStatus[] = ["NOT_PURCHASED", "APPLIED"];
+
 export function googleMapsUrl(venue: string): string {
   return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(venue)}`;
 }
