@@ -82,11 +82,8 @@ describe("buildIcsCalendar", () => {
     expect(ics).toContain("SUMMARY:Purchased Show");
   });
 
-  it("includes memo in the description only when non-empty", () => {
+  it("never includes memo in the description, even when set", () => {
     const withMemo = unfold(buildIcsCalendar([makeEvent({ memo: "楽しみ" })]));
-    expect(withMemo).toContain("【メモ】");
-
-    const withoutMemo = unfold(buildIcsCalendar([makeEvent({ memo: null })]));
-    expect(withoutMemo).not.toContain("【メモ】");
+    expect(withMemo).not.toContain("【メモ】");
   });
 });

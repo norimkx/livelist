@@ -46,11 +46,6 @@ function buildDescription(event: Event): string {
 
   lines.push(`【チケット】 ${TICKET_STATUS_LABELS[event.ticketStatus]}`);
 
-  if (event.memo && event.memo.trim()) {
-    lines.push("【メモ】");
-    lines.push(event.memo.trim());
-  }
-
   return lines.join("\n");
 }
 
