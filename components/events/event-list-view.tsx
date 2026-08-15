@@ -1,13 +1,14 @@
 "use client";
 
 import type { Event } from "@prisma/client";
-import { Pencil, Trash2 } from "lucide-react";
+import { ExternalLink, Pencil, Trash2 } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { TICKET_STATUS_BADGE_CLASS, TICKET_STATUS_LABELS } from "@/lib/constants";
 import { formatEventDateOnly } from "@/lib/format";
 import { useDeleteEvent } from "@/components/events/use-delete-event";
+import { parseLinks } from "@/lib/links";
 
 export function EventListView({
   events,
@@ -20,7 +21,9 @@ export function EventListView({
 
   return (
     <div className="divide-y rounded-lg border">
-      {events.map((event) => (
+      {events.map((event) => {
+        const links = parseLinks(event.links);
+        return (
         <div
           key={event.id}
           className="flex items-center gap-3 px-4 py-2.5 transition-colors hover:bg-accent/50"
@@ -35,6 +38,22 @@ export function EventListView({
             <p className="truncate text-sm font-medium">{event.title}</p>
             <p className="truncate text-xs text-muted-foreground">{event.venue}</p>
           </div>
+          {links.length > 0 && (
+            <div className="flex shrink-0 items-center gap-2">
+              {links.map((link) => (
+                <a
+                  key={link.id}
+                  href={link.url}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="flex items-center gap-1 whitespace-nowrap text-xs text-primary hover:underline"
+                >
+                  <ExternalLink className="h-3 w-3" />
+                  {link.label}
+                </a>
+              ))}
+            </div>
+          )}
           <Badge
             className={`shrink-0 whitespace-nowrap ${TICKET_STATUS_BADGE_CLASS[event.ticketStatus]}`}
             variant="outline"
@@ -55,7 +74,8 @@ export function EventListView({
             </Button>
           </div>
         </div>
-      ))}
+        );
+      })}
     </div>
   );
 }
