@@ -20,7 +20,8 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { CollapsibleSection } from "@/components/ui/collapsible-section";
 import { CompanionListField } from "@/components/events/companion-list-field";
-import { LinkListField, type LinkItem } from "@/components/events/link-list-field";
+import { LinkListField } from "@/components/events/link-list-field";
+import { parseLinks, type LinkItem } from "@/lib/links";
 import { TICKET_STATUS_OPTIONS } from "@/lib/constants";
 import { isValidTime, defaultEndTime, isOvernight } from "@/lib/time";
 import {
@@ -38,16 +39,6 @@ import { Loader2, Minus, Plus } from "lucide-react";
 // exceed the companionSchema.max(50) limit as long as ticketCount stays
 // within this bound (50 companions + the ticket holder).
 const MAX_TICKET_COUNT = 51;
-
-function parseLinks(json: unknown): LinkItem[] {
-  if (!Array.isArray(json)) return [];
-  return json.flatMap((item) => {
-    if (typeof item !== "object" || item === null) return [];
-    const obj = item as Record<string, unknown>;
-    if (typeof obj.id !== "string" || typeof obj.url !== "string" || typeof obj.label !== "string") return [];
-    return [{ id: obj.id, url: obj.url, label: obj.label }];
-  });
-}
 
 type EventFormDialogProps = {
   open: boolean;
@@ -436,7 +427,10 @@ export function EventFormDialog({ open, onOpenChange, event, onSaved }: EventFor
               onChange={(v) => setForm((p) => ({ ...p, companions: v }))}
             />
 
-            <LinkListField value={form.links} onChange={(v) => setForm((p) => ({ ...p, links: v }))} />
+            <div className="space-y-1.5">
+              <LinkListField value={form.links} onChange={(v) => setForm((p) => ({ ...p, links: v }))} />
+              {errors.links && <p className="text-xs text-red-600 dark:text-red-400">{errors.links}</p>}
+            </div>
 
             <div className="space-y-1.5">
               <Label htmlFor="memo">メモ</Label>
