@@ -189,6 +189,16 @@ export function EventFormDialog({ open, onOpenChange, event, onSaved }: EventFor
     };
   }
 
+  function handleTotalAmountChange(next: string) {
+    setForm((prev) => {
+      const withAmount = { ...prev, totalAmount: next };
+      if (next !== "" && prev.ticketCount === "") {
+        return setTicketCount(withAmount, "1");
+      }
+      return withAmount;
+    });
+  }
+
   function incrementTicketCount() {
     setForm((prev) => {
       const current = prev.ticketCount === "" ? 0 : Number(prev.ticketCount);
@@ -200,7 +210,9 @@ export function EventFormDialog({ open, onOpenChange, event, onSaved }: EventFor
   function decrementTicketCount() {
     setForm((prev) => {
       const current = prev.ticketCount === "" ? 0 : Number(prev.ticketCount);
-      if (current <= 0) return prev;
+      // Amount入力済みの場合、枚数をnullにはできないため1を下限にする。
+      const min = prev.totalAmount !== "" ? 1 : 0;
+      if (current <= min) return prev;
       return setTicketCount(prev, current <= 1 ? "" : String(current - 1));
     });
   }
@@ -372,7 +384,7 @@ export function EventFormDialog({ open, onOpenChange, event, onSaved }: EventFor
                   inputMode="numeric"
                   min={0}
                   value={form.totalAmount}
-                  onChange={(e) => setForm((p) => ({ ...p, totalAmount: e.target.value }))}
+                  onChange={(e) => handleTotalAmountChange(e.target.value)}
                 />
                 {errors.totalAmount && (
                   <p className="text-xs text-red-600 dark:text-red-400">{errors.totalAmount}</p>
@@ -387,7 +399,10 @@ export function EventFormDialog({ open, onOpenChange, event, onSaved }: EventFor
                     size="icon"
                     className="h-9 w-9 shrink-0"
                     onClick={decrementTicketCount}
-                    disabled={form.ticketCount === ""}
+                    disabled={
+                      form.ticketCount === "" ||
+                      (form.totalAmount !== "" && Number(form.ticketCount) <= 1)
+                    }
                     aria-label="チケット枚数を減らす"
                   >
                     <Minus className="h-4 w-4" />
