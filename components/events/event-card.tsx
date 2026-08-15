@@ -1,7 +1,7 @@
 "use client";
 
 import type { Event } from "@prisma/client";
-import { MapPin, Pencil, Trash2 } from "lucide-react";
+import { ExternalLink, MapPin, Pencil, Trash2 } from "lucide-react";
 
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -10,10 +10,12 @@ import { TICKET_STATUS_BADGE_CLASS, TICKET_STATUS_LABELS, googleMapsUrl } from "
 import { cn } from "@/lib/utils";
 import { useDeleteEvent } from "@/components/events/use-delete-event";
 import { formatEventDate } from "@/lib/format";
+import { parseLinks } from "@/lib/links";
 
 export function EventCard({ event, onEdit }: { event: Event; onEdit: () => void }) {
   const { deletingId, handleDelete } = useDeleteEvent();
   const deleting = deletingId === event.id;
+  const links = parseLinks(event.links);
 
   return (
     <Card className="flex flex-col">
@@ -40,6 +42,23 @@ export function EventCard({ event, onEdit }: { event: Event; onEdit: () => void 
           <MapPin className="h-3.5 w-3.5" />
           {event.venue}
         </a>
+
+        {links.length > 0 && (
+          <div className="flex flex-wrap gap-x-3 gap-y-1">
+            {links.map((link) => (
+              <a
+                key={link.id}
+                href={link.url}
+                target="_blank"
+                rel="noreferrer"
+                className="flex items-center gap-1 text-sm text-primary hover:underline w-fit"
+              >
+                <ExternalLink className="h-3.5 w-3.5" />
+                {link.label}
+              </a>
+            ))}
+          </div>
+        )}
 
         {event.memo && (
           <p className="mt-1 line-clamp-2 whitespace-pre-wrap text-sm text-muted-foreground border-t pt-2">
