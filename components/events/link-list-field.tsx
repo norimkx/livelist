@@ -62,50 +62,54 @@ export function LinkListField({ value, onChange }: LinkListFieldProps) {
                   className="sm:w-32"
                 />
               </div>
-              <div className="flex shrink-0 items-center">
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon"
-                  className="h-8 w-8"
-                  disabled={!isValidUrl(link.url)}
-                  onClick={() => window.open(link.url, "_blank", "noopener,noreferrer")}
-                  aria-label="リンクを開く"
-                >
-                  <ExternalLink className="h-4 w-4" />
-                </Button>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon"
-                  className="h-8 w-8"
-                  disabled={index === 0}
-                  onClick={() => moveAt(index, -1)}
-                  aria-label="上に移動"
-                >
-                  <ChevronUp className="h-4 w-4" />
-                </Button>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon"
-                  className="h-8 w-8"
-                  disabled={index === value.length - 1}
-                  onClick={() => moveAt(index, 1)}
-                  aria-label="下に移動"
-                >
-                  <ChevronDown className="h-4 w-4" />
-                </Button>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon"
-                  className="h-8 w-8"
-                  onClick={() => removeAt(index)}
-                  aria-label="削除"
-                >
-                  <X className="h-4 w-4" />
-                </Button>
+              <div className="flex shrink-0 flex-col sm:flex-row sm:items-center">
+                <div className="flex items-center">
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    className="h-8 w-8"
+                    disabled={!isValidUrl(link.url)}
+                    onClick={() => window.open(link.url, "_blank", "noopener,noreferrer")}
+                    aria-label="リンクを開く"
+                  >
+                    <ExternalLink className="h-4 w-4" />
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    className="h-8 w-8"
+                    onClick={() => removeAt(index)}
+                    aria-label="削除"
+                  >
+                    <X className="h-4 w-4" />
+                  </Button>
+                </div>
+                <div className="flex items-center">
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    className="h-8 w-8"
+                    disabled={index === value.length - 1}
+                    onClick={() => moveAt(index, 1)}
+                    aria-label="下に移動"
+                  >
+                    <ChevronDown className="h-4 w-4" />
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    className="h-8 w-8"
+                    disabled={index === 0}
+                    onClick={() => moveAt(index, -1)}
+                    aria-label="上に移動"
+                  >
+                    <ChevronUp className="h-4 w-4" />
+                  </Button>
+                </div>
               </div>
             </div>
           ))}
