@@ -142,6 +142,30 @@ describe("eventFormSchema", () => {
       const parsed = eventFormSchema.safeParse({ ...baseInput, totalAmount: "abc" });
       expect(parsed.success).toBe(false);
     });
+
+    it("rejects totalAmount without ticketCount", () => {
+      const parsed = eventFormSchema.safeParse({ ...baseInput, totalAmount: "12000", ticketCount: "" });
+      expect(parsed.success).toBe(false);
+      if (parsed.success) return;
+      expect(parsed.error.flatten().fieldErrors.ticketCount?.[0]).toBe(
+        "金額を入力した場合はチケット枚数も入力してください"
+      );
+    });
+
+    it("accepts totalAmount with ticketCount", () => {
+      const parsed = eventFormSchema.safeParse({ ...baseInput, totalAmount: "12000", ticketCount: "1" });
+      expect(parsed.success).toBe(true);
+    });
+
+    it("accepts ticketCount without totalAmount", () => {
+      const parsed = eventFormSchema.safeParse({ ...baseInput, totalAmount: "", ticketCount: "2" });
+      expect(parsed.success).toBe(true);
+    });
+
+    it("accepts both totalAmount and ticketCount omitted", () => {
+      const parsed = eventFormSchema.safeParse(baseInput);
+      expect(parsed.success).toBe(true);
+    });
   });
 
   describe("companions", () => {
