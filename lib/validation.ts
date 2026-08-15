@@ -33,25 +33,35 @@ const linkSchema = z.object({
   label: z.string().trim().min(1, "ラベルを入力してください").max(50),
 });
 
-export const eventFormSchema = z.object({
-  title: z.string().trim().min(1, "タイトルを入力してください").max(200),
-  eventDate: z.coerce
-    .date({ errorMap: () => ({ message: "開催日を選択してください" }) })
-    .transform(toJstMidnightUtc),
-  openTime: optionalTime,
-  startTime: optionalTime,
-  endTime: optionalTime,
-  isOvernightEnd: z.boolean().default(false),
-  venue: z.string().trim().min(1, "会場を入力してください").max(200),
-  ticketStatus: z
-    .enum(["PURCHASED", "APPLIED", "NOT_PURCHASED", "LOST", "NOT_ATTENDED"])
-    .default("NOT_PURCHASED"),
-  totalAmount: optionalPositiveInt,
-  ticketCount: optionalPositiveInt,
-  companions: z.array(companionSchema).max(50).default([]),
-  links: z.array(linkSchema).max(20).default([]),
-  memo: z.string().trim().max(4000).optional().nullable().transform((v) => (v ? v : null)),
-});
+export const eventFormSchema = z
+  .object({
+    title: z.string().trim().min(1, "タイトルを入力してください").max(200),
+    eventDate: z.coerce
+      .date({ errorMap: () => ({ message: "開催日を選択してください" }) })
+      .transform(toJstMidnightUtc),
+    openTime: optionalTime,
+    startTime: optionalTime,
+    endTime: optionalTime,
+    isOvernightEnd: z.boolean().default(false),
+    venue: z.string().trim().min(1, "会場を入力してください").max(200),
+    ticketStatus: z
+      .enum(["PURCHASED", "APPLIED", "NOT_PURCHASED", "LOST", "NOT_ATTENDED"])
+      .default("NOT_PURCHASED"),
+    totalAmount: optionalPositiveInt,
+    ticketCount: optionalPositiveInt,
+    companions: z.array(companionSchema).max(50).default([]),
+    links: z.array(linkSchema).max(20).default([]),
+    memo: z.string().trim().max(4000).optional().nullable().transform((v) => (v ? v : null)),
+  })
+  .superRefine((data, ctx) => {
+    if (data.totalAmount != null && data.ticketCount == null) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["ticketCount"],
+        message: "金額を入力した場合はチケット枚数も入力してください",
+      });
+    }
+  });
 
 export type EventFormInput = z.input<typeof eventFormSchema>;
 export type EventFormValues = z.output<typeof eventFormSchema>;
