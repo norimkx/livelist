@@ -45,6 +45,12 @@ export const TICKET_STATUS_ICS_EMOJI: Record<TicketStatus, string> = {
 // (lib/event-filters.ts), which must stay in agreement.
 export const PENDING_TICKET_STATUSES: TicketStatus[] = ["NOT_PURCHASED", "APPLIED"];
 
+// Statuses where a real payment has actually happened, so an unsettled
+// bulk-purchase balance is meaningful — used both by the dashboard KPI
+// (app/actions/stats.ts) and the settlements page (app/settlements/page.tsx),
+// which must stay in agreement (excludes LOST/NOT_PURCHASED/APPLIED).
+export const SETTLEABLE_TICKET_STATUSES: TicketStatus[] = ["PURCHASED", "NOT_ATTENDED"];
+
 export const LINK_LABEL_PRESETS = ["HP", "チケット", "物販", "タイムテーブル"] as const;
 
 export function googleMapsUrl(venue: string): string {
