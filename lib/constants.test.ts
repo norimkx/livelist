@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 
-import { googleMapsUrl, PENDING_TICKET_STATUSES } from "./constants";
+import { googleMapsUrl, PENDING_TICKET_STATUSES, SETTLEABLE_TICKET_STATUSES } from "./constants";
 
 describe("googleMapsUrl", () => {
   it("builds a Google Maps search URL", () => {
@@ -19,5 +19,11 @@ describe("googleMapsUrl", () => {
 describe("PENDING_TICKET_STATUSES", () => {
   it("is exactly NOT_PURCHASED and APPLIED", () => {
     expect(PENDING_TICKET_STATUSES).toEqual(["NOT_PURCHASED", "APPLIED"]);
+  });
+});
+
+describe("SETTLEABLE_TICKET_STATUSES", () => {
+  it("is exactly PURCHASED and NOT_ATTENDED", () => {
+    expect(SETTLEABLE_TICKET_STATUSES).toEqual(["PURCHASED", "NOT_ATTENDED"]);
   });
 });

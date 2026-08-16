@@ -52,7 +52,13 @@ export default async function DashboardPage() {
           href="/events?status=PENDING&sort=asc"
         />
         <KpiCard label="訪問ユニーク会場数" value={stats.uniqueVenueCount} unit="会場" icon={MapPinned} />
-        <KpiCard label="未精算合計金額" value={stats.unsettledAmount} unit="円" icon={JapaneseYen} />
+        <KpiCard
+          label="未精算合計金額"
+          value={stats.unsettledAmount}
+          unit="円"
+          icon={JapaneseYen}
+          href="/settlements"
+        />
       </div>
 
       <div className="grid gap-4 lg:grid-cols-3">
