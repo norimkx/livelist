@@ -1,4 +1,4 @@
-import { BarChart3, LayoutDashboard, ListMusic } from "lucide-react";
+import { BarChart3, HandCoins, LayoutDashboard, ListMusic } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 
 export type NavLink = {
@@ -11,6 +11,7 @@ export const navLinks: NavLink[] = [
   { href: "/", label: "ダッシュボード", icon: LayoutDashboard },
   { href: "/events", label: "ライブ記録", icon: ListMusic },
   { href: "/recap", label: "サマリー", icon: BarChart3 },
+  { href: "/settlements", label: "精算", icon: HandCoins },
 ];
 
 export function isNavLinkActive(pathname: string, href: string): boolean {
