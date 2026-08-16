@@ -4,11 +4,7 @@ import type { Event, TicketStatus } from "@prisma/client";
 
 import { prisma } from "@/lib/prisma";
 import { parseCompanions, toJstMidnightUtc, unsettledAmount } from "@/lib/format";
-import { PENDING_TICKET_STATUSES, TICKET_STATUS_OPTIONS } from "@/lib/constants";
-
-// Statuses where a real payment has actually happened, so an unsettled
-// bulk-purchase balance is meaningful (excludes LOST/NOT_PURCHASED/APPLIED).
-const SETTLEABLE_TICKET_STATUSES: TicketStatus[] = ["PURCHASED", "NOT_ATTENDED"];
+import { PENDING_TICKET_STATUSES, SETTLEABLE_TICKET_STATUSES, TICKET_STATUS_OPTIONS } from "@/lib/constants";
 
 const UPCOMING_WINDOW_DAYS = 7;
 const UPCOMING_MIN_COUNT = 3;
