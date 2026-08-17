@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import type { Prisma } from "@prisma/client";
 
 import { prisma } from "@/lib/prisma";
+import { requireUserId } from "@/lib/session";
 import { parseCompanions } from "@/lib/format";
 import type { ActionResult } from "@/app/actions/events";
 
@@ -12,9 +13,10 @@ export async function toggleCompanionReimbursed(
   companionId: string,
   reimbursed: boolean
 ): Promise<ActionResult<{ id: string }>> {
+  const userId = await requireUserId();
   try {
-    const event = await prisma.event.findUnique({
-      where: { id: eventId },
+    const event = await prisma.event.findFirst({
+      where: { id: eventId, userId },
       select: { companions: true },
     });
     if (!event) {
@@ -22,8 +24,8 @@ export async function toggleCompanionReimbursed(
     }
     const companions = parseCompanions(event.companions);
     const updated = companions.map((c) => (c.id === companionId ? { ...c, reimbursed } : c));
-    await prisma.event.update({
-      where: { id: eventId },
+    await prisma.event.updateMany({
+      where: { id: eventId, userId },
       data: { companions: updated as Prisma.InputJsonValue },
     });
     revalidatePath("/");

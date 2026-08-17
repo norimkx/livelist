@@ -2,8 +2,24 @@
 // the Edge middleware runtime and normal server code without a build split.
 
 export const SESSION_COOKIE_NAME = "livelist_session";
+export const SESSION_MAX_AGE_SECONDS = 60 * 60 * 24 * 30;
 
-const SESSION_MESSAGE = "livelist-authenticated";
+/** Shared cookie flags for the session cookie and short-lived ceremony cookies alike. */
+export function cookieOptions(maxAgeSeconds: number) {
+  return {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: "lax" as const,
+    path: "/",
+    maxAge: maxAgeSeconds,
+  };
+}
+
+function getSessionSecret(): string {
+  const secret = process.env.SESSION_SECRET;
+  if (!secret) throw new Error("SESSION_SECRET is not set");
+  return secret;
+}
 
 function toHex(buffer: ArrayBuffer): string {
   return Array.from(new Uint8Array(buffer))
@@ -23,7 +39,7 @@ async function hmacSha256Hex(secret: string, message: string): Promise<string> {
   return toHex(signature);
 }
 
-function timingSafeEqual(a: string, b: string): boolean {
+export function timingSafeEqual(a: string, b: string): boolean {
   if (a.length !== b.length) return false;
   let mismatch = 0;
   for (let i = 0; i < a.length; i++) {
@@ -32,26 +48,74 @@ function timingSafeEqual(a: string, b: string): boolean {
   return mismatch === 0;
 }
 
+function base64UrlEncode(input: string): string {
+  const bytes = new TextEncoder().encode(input);
+  let binary = "";
+  for (const b of bytes) binary += String.fromCharCode(b);
+  return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+
+function base64UrlDecode(input: string): string {
+  const padded = input.replace(/-/g, "+").replace(/_/g, "/");
+  const base64 = padded.padEnd(padded.length + ((4 - (padded.length % 4)) % 4), "=");
+  const binary = atob(base64);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+  return new TextDecoder().decode(bytes);
+}
+
 /**
- * The cookie value that proves a visitor supplied the current APP_PASSWORD,
- * without storing the password itself. Deterministic, so no session store is
- * needed — and rotating APP_PASSWORD automatically invalidates old cookies.
+ * Generic signed, self-expiring payload used for the session cookie and for
+ * short-lived cookies (WebAuthn ceremony challenges, recovery sessions) that
+ * need the same tamper-proof, DB-free verification in Edge middleware.
  */
-export async function createSessionToken(): Promise<string | null> {
-  const secret = process.env.APP_PASSWORD;
-  if (!secret) return null;
-  return hmacSha256Hex(secret, SESSION_MESSAGE);
+export async function signPayload(
+  payload: Record<string, unknown>,
+  maxAgeSeconds: number
+): Promise<string> {
+  const exp = Math.floor(Date.now() / 1000) + maxAgeSeconds;
+  const payloadB64 = base64UrlEncode(JSON.stringify({ ...payload, exp }));
+  const sig = await hmacSha256Hex(getSessionSecret(), payloadB64);
+  return `${payloadB64}.${sig}`;
 }
 
-export async function isValidSessionToken(token: string | undefined | null): Promise<boolean> {
-  if (!token) return false;
-  const expected = await createSessionToken();
-  if (!expected) return false;
-  return timingSafeEqual(token, expected);
+export async function verifyPayload<T extends Record<string, unknown>>(
+  token: string | undefined | null
+): Promise<T | null> {
+  if (!token) return null;
+  const [payloadB64, sig] = token.split(".");
+  if (!payloadB64 || !sig) return null;
+
+  let secret: string;
+  try {
+    secret = getSessionSecret();
+  } catch {
+    return null;
+  }
+
+  const expectedSig = await hmacSha256Hex(secret, payloadB64);
+  if (!timingSafeEqual(sig, expectedSig)) return null;
+
+  try {
+    const parsed = JSON.parse(base64UrlDecode(payloadB64)) as T & { exp?: number };
+    if (typeof parsed.exp !== "number" || parsed.exp < Math.floor(Date.now() / 1000)) return null;
+    return parsed;
+  } catch {
+    return null;
+  }
 }
 
-export function isValidPassword(input: string): boolean {
-  const secret = process.env.APP_PASSWORD;
-  if (!secret) return false;
-  return timingSafeEqual(input, secret);
+export async function createSessionToken(
+  userId: string,
+  maxAgeSeconds: number = SESSION_MAX_AGE_SECONDS
+): Promise<string> {
+  return signPayload({ uid: userId }, maxAgeSeconds);
+}
+
+export async function verifySessionToken(
+  token: string | undefined | null
+): Promise<{ userId: string } | null> {
+  const payload = await verifyPayload<{ uid: string }>(token);
+  if (!payload?.uid) return null;
+  return { userId: payload.uid };
 }

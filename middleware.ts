@@ -1,22 +1,25 @@
 import { NextResponse, type NextRequest } from "next/server";
 
-import { isValidSessionToken, SESSION_COOKIE_NAME } from "@/lib/auth";
+import { verifySessionToken, SESSION_COOKIE_NAME } from "@/lib/auth";
 
-// /api/calendar.ics is a subscription URL fed to calendar apps, which can't
-// do an interactive login, so it stays outside the gate on purpose.
+// /api/calendar/[token].ics is a per-user subscription URL fed to calendar
+// apps, which can't do an interactive login, so it stays outside the gate on
+// purpose (the token itself is the credential, resolved inside the route).
 export const config = {
   matcher: [
-    "/((?!api/calendar\\.ics|_next/static|_next/image|robots\\.txt|favicon\\.ico|icon\\.png|apple-icon\\.png|manifest\\.webmanifest|icon-192x192\\.png|icon-512x512\\.png).*)",
+    "/((?!api/calendar/[^/]+\\.ics|_next/static|_next/image|robots\\.txt|favicon\\.ico|icon\\.png|apple-icon\\.png|manifest\\.webmanifest|icon-192x192\\.png|icon-512x512\\.png).*)",
   ],
 };
 
+const PUBLIC_PATHS = new Set(["/login", "/register", "/recover"]);
+
 export async function middleware(request: NextRequest) {
-  if (request.nextUrl.pathname === "/login") {
+  if (PUBLIC_PATHS.has(request.nextUrl.pathname)) {
     return NextResponse.next();
   }
 
   const token = request.cookies.get(SESSION_COOKIE_NAME)?.value;
-  if (await isValidSessionToken(token)) {
+  if (await verifySessionToken(token)) {
     return NextResponse.next();
   }
 
