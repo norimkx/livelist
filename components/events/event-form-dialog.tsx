@@ -28,6 +28,7 @@ import {
   formatYen,
   parseCompanions,
   perPersonAmount,
+  selfAmount,
   syncCompanionsToTicketCount,
   type Companion,
 } from "@/lib/format";
@@ -246,10 +247,16 @@ export function EventFormDialog({ open, onOpenChange, event, onSaved }: EventFor
     onSaved?.();
   }
 
-  const perPerson = perPersonAmount(
-    form.totalAmount ? Number(form.totalAmount) : null,
-    form.ticketCount ? Number(form.ticketCount) : null
-  );
+  const totalAmountNum = form.totalAmount ? Number(form.totalAmount) : null;
+  const ticketCountNum = form.ticketCount ? Number(form.ticketCount) : null;
+  // "割り勘" is the naive even split of the whole total, shown alongside
+  // "自己負担額" (what self actually pays once companion overrides are
+  // subtracted) so the user can see how much a correction saves/costs them.
+  const perPerson = perPersonAmount(totalAmountNum, ticketCountNum);
+  const selfShare = selfAmount(totalAmountNum, ticketCountNum, form.companions);
+  // ticketCount 1 (or unset) means no companions exist at all, so there's
+  // nothing to split or list.
+  const hasCompanions = form.companions.length > 0;
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -418,14 +425,21 @@ export function EventFormDialog({ open, onOpenChange, event, onSaved }: EventFor
                 )}
               </div>
             </div>
-            {perPerson != null && (
-              <p className="text-xs text-muted-foreground">1人あたり {formatYen(perPerson)}</p>
+            {hasCompanions && perPerson != null && selfShare != null && (
+              <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
+                <span>自己負担額 {formatYen(selfShare)}</span>
+                <span>割り勘 {formatYen(perPerson)}</span>
+              </div>
             )}
 
-            <CompanionListField
-              value={form.companions}
-              onChange={(v) => setForm((p) => ({ ...p, companions: v }))}
-            />
+            {hasCompanions && (
+              <CompanionListField
+                value={form.companions}
+                onChange={(v) => setForm((p) => ({ ...p, companions: v }))}
+                totalAmount={totalAmountNum}
+                ticketCount={ticketCountNum}
+              />
+            )}
 
             <div className="space-y-1.5">
               <LinkListField value={form.links} onChange={(v) => setForm((p) => ({ ...p, links: v }))} />
