@@ -53,8 +53,11 @@ export default function RecoverPage() {
       const result = await completeRecovery(response);
       if (!result.ok) {
         setError(result.error ?? "パスキーの登録に失敗しました");
+        return;
       }
-      // On success the server action redirects to /settings.
+      // Full navigation (not router.push) so the new session cookie is
+      // picked up by middleware and every Server Component on the next load.
+      window.location.href = "/settings";
     } catch (e) {
       setError("パスキーの登録に失敗しました。もう一度お試しください。");
     } finally {

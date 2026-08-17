@@ -1,7 +1,6 @@
 "use server";
 
 import { cookies } from "next/headers";
-import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import type { AuthenticatorTransportFuture, RegistrationResponseJSON } from "@simplewebauthn/server";
 
@@ -163,5 +162,5 @@ export async function deleteOwnAccount(usernameConfirmation: string): Promise<Ac
   await prisma.user.delete({ where: { id: userId } });
 
   cookies().delete(SESSION_COOKIE_NAME);
-  redirect("/login");
+  return { ok: true, data: null };
 }
