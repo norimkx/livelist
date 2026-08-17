@@ -1,6 +1,6 @@
 import type { Event } from "@prisma/client";
 
-import { parseCompanions, perPersonAmount } from "@/lib/format";
+import { companionAmounts, parseCompanions } from "@/lib/format";
 
 export type SettlementRow = {
   eventId: string;
@@ -17,15 +17,15 @@ export type SettlementRow = {
 export function buildSettlementRows(events: Event[]): SettlementRow[] {
   return events.flatMap((event) => {
     const companions = parseCompanions(event.companions);
-    const amount = perPersonAmount(event.totalAmount, event.ticketCount);
-    return companions.map((companion) => ({
+    const amounts = companionAmounts(event.totalAmount, event.ticketCount, companions);
+    return companions.map((companion, i) => ({
       eventId: event.id,
       companionId: companion.id,
       eventDate: event.eventDate,
       startTime: event.startTime,
       title: event.title,
       companionName: companion.name,
-      amount,
+      amount: amounts[i],
       reimbursed: companion.reimbursed,
     }));
   });

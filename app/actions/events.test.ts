@@ -76,7 +76,7 @@ describe("createEvent", () => {
   it("passes totalAmount/ticketCount/companions/links through verbatim", async () => {
     mockPrisma.event.create.mockResolvedValueOnce({ id: "new-id" } as never);
 
-    const companions = [{ id: "c1", name: "山田太郎", reimbursed: true }];
+    const companions = [{ id: "c1", name: "山田太郎", reimbursed: true, amountOverride: null }];
     const links = [{ id: "l1", url: "https://example.com", label: "HP" }];
 
     await createEvent({ ...validInput, totalAmount: 12000, ticketCount: 3, companions, links });

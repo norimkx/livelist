@@ -61,7 +61,7 @@ export function perPersonAmount(totalAmount: number | null, ticketCount: number 
   return Math.ceil(totalAmount / ticketCount);
 }
 
-export type Companion = { id: string; name: string; reimbursed: boolean };
+export type Companion = { id: string; name: string; reimbursed: boolean; amountOverride: number | null };
 
 /** Defensively parses the raw Prisma Json value, dropping any malformed entries. */
 export function parseCompanions(json: unknown): Companion[] {
@@ -70,7 +70,10 @@ export function parseCompanions(json: unknown): Companion[] {
     if (typeof item !== "object" || item === null) return [];
     const obj = item as Record<string, unknown>;
     if (typeof obj.id !== "string" || typeof obj.name !== "string") return [];
-    return [{ id: obj.id, name: obj.name, reimbursed: obj.reimbursed === true }];
+    const amountOverride = typeof obj.amountOverride === "number" && Number.isFinite(obj.amountOverride)
+      ? obj.amountOverride
+      : null;
+    return [{ id: obj.id, name: obj.name, reimbursed: obj.reimbursed === true, amountOverride }];
   });
 }
 
@@ -89,15 +92,43 @@ export function syncCompanionsToTicketCount(companions: Companion[], ticketCount
     id: crypto.randomUUID(),
     name: "",
     reimbursed: false,
+    amountOverride: null,
   }));
   return [...companions, ...padding];
 }
 
-/** How many of the (ticketCount - 1) non-self tickets are still unsettled. */
-export function unsettledCompanionCount(ticketCount: number | null, companions: Companion[]): number {
-  if (!ticketCount || ticketCount < 2) return 0;
-  const settledCount = companions.filter((c) => c.reimbursed).length;
-  return Math.max(0, ticketCount - 1 - settledCount);
+/**
+ * What self (the ticket holder) pays out of pocket: totalAmount minus all
+ * companions' overridden amounts, split evenly (rounded up) across self and
+ * any non-overridden companions. This is also the fallback amount
+ * companionAmounts() assigns to a companion with no override, so the total
+ * always reconciles with totalAmount.
+ */
+export function selfAmount(
+  totalAmount: number | null,
+  ticketCount: number | null,
+  companions: Companion[]
+): number | null {
+  if (!totalAmount || !ticketCount) return null;
+  const overriddenSum = companions.reduce((sum, c) => sum + (c.amountOverride ?? 0), 0);
+  const overriddenCount = companions.filter((c) => c.amountOverride != null).length;
+  const remainingCount = ticketCount - overriddenCount; // self + non-overridden companions
+  return remainingCount > 0 ? Math.ceil((totalAmount - overriddenSum) / remainingCount) : null;
+}
+
+/**
+ * Each companion's settlement amount, in the same order as `companions`. A
+ * companion with an explicit amountOverride uses that value; everyone else
+ * falls back to selfAmount().
+ */
+export function companionAmounts(
+  totalAmount: number | null,
+  ticketCount: number | null,
+  companions: Companion[]
+): (number | null)[] {
+  if (!totalAmount || !ticketCount) return companions.map(() => null);
+  const fallback = selfAmount(totalAmount, ticketCount, companions);
+  return companions.map((c) => c.amountOverride ?? fallback);
 }
 
 /** Total yen still owed to the ticket holder for this event's bulk purchase. */
@@ -106,7 +137,6 @@ export function unsettledAmount(
   ticketCount: number | null,
   companions: Companion[]
 ): number {
-  const perPerson = perPersonAmount(totalAmount, ticketCount);
-  if (perPerson == null) return 0;
-  return unsettledCompanionCount(ticketCount, companions) * perPerson;
+  const amounts = companionAmounts(totalAmount, ticketCount, companions);
+  return companions.reduce((sum, c, i) => (c.reimbursed ? sum : sum + (amounts[i] ?? 0)), 0);
 }
