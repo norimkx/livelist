@@ -27,6 +27,7 @@ export default async function DashboardPage() {
           icon={PartyPopper}
           href="/events"
           note={`(うち実績${stats.pastPurchasedCount}件)`}
+          tips="ステータス・開催日を問わず、登録されている全イベントの件数です。内訳の「実績」は、チケットステータスが「購入済み」かつ開催日が本日(JST)より前のイベント件数です。"
         />
         <KpiCard
           label={`${currentYear}年の参加数`}
@@ -35,6 +36,7 @@ export default async function DashboardPage() {
           icon={CalendarCheck}
           href={`/events?year=${currentYear}&status=PURCHASED&sort=asc`}
           note={`(うち予定${stats.yearUpcomingCount}件)`}
+          tips={`チケットステータスが「購入済み」で、開催日が${currentYear}年(1/1-12/31, JST)に含まれるイベント件数です。内訳の「予定」は、そのうち開催日が本日(JST)以降のイベント件数です。`}
         />
         <KpiCard
           label="予定数"
@@ -43,6 +45,7 @@ export default async function DashboardPage() {
           icon={CalendarClock}
           href="/events?period=upcoming&sort=asc"
           note={`(うち購入済み${stats.upcomingPurchasedCount}件)`}
+          tips="開催日が本日(JST)以降のイベント件数です(チケットステータスは問いません)。内訳の「購入済み」は、そのうちチケットステータスが「購入済み」のイベント件数です。"
         />
         <KpiCard
           label="未購入・申込中"
@@ -50,14 +53,22 @@ export default async function DashboardPage() {
           unit="件"
           icon={Ticket}
           href="/events?status=PENDING&sort=asc"
+          tips="チケットステータスが「未購入」または「申込中」のイベント件数です。開催日は問わず、過去のイベントも含みます。"
         />
-        <KpiCard label="訪問ユニーク会場数" value={stats.uniqueVenueCount} unit="会場" icon={MapPinned} />
+        <KpiCard
+          label="訪問ユニーク会場数"
+          value={stats.uniqueVenueCount}
+          unit="会場"
+          icon={MapPinned}
+          tips="登録されている全イベントの会場名(重複除く)のユニーク数です。ステータス・開催日は問いません。"
+        />
         <KpiCard
           label="未精算合計金額"
           value={stats.unsettledAmount}
           unit="円"
           icon={JapaneseYen}
           href="/settlements"
+          tips="チケットステータスが「購入済み」または「購入済み(不参加)」のイベントについて、連番者ごとのチケット代のうち、まだ精算済みにチェックされていない分を合計した金額です。"
         />
       </div>
 
