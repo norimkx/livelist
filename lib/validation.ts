@@ -18,6 +18,14 @@ const optionalPositiveInt = z
   .nullable()
   .transform((v) => (v === "" || v == null ? null : v));
 
+// Same as optionalPositiveInt but allows 0, for amountOverride — a comped/
+// invited companion can legitimately owe ¥0.
+const optionalNonNegativeInt = z
+  .union([z.literal(""), z.coerce.number().int().nonnegative()])
+  .optional()
+  .nullable()
+  .transform((v) => (v === "" || v == null ? null : v));
+
 const companionSchema = z.object({
   id: z.string().min(1),
   // Rows are auto-generated from ticketCount (see syncCompanionsToTicketCount
@@ -25,6 +33,10 @@ const companionSchema = z.object({
   // its reimbursed status.
   name: z.string().trim().max(100),
   reimbursed: z.boolean().default(false),
+  // Overrides the equal-split settlement amount for this companion (see
+  // companionAmounts in lib/format.ts). Left null, the amount falls back to
+  // an even split of the remaining total.
+  amountOverride: optionalNonNegativeInt,
 });
 
 const linkSchema = z.object({

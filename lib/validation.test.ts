@@ -183,20 +183,70 @@ describe("eventFormSchema", () => {
       });
       expect(parsed.success).toBe(true);
       if (!parsed.success) return;
-      expect(parsed.data.companions).toEqual([{ id: "c1", name: "山田太郎", reimbursed: false }]);
+      expect(parsed.data.companions).toEqual([
+        { id: "c1", name: "山田太郎", reimbursed: false, amountOverride: null },
+      ]);
     });
 
     it("accepts an unnamed companion slot (auto-generated rows may be left blank)", () => {
       const parsed = eventFormSchema.safeParse({ ...baseInput, companions: [{ id: "c1", name: "" }] });
       expect(parsed.success).toBe(true);
       if (!parsed.success) return;
-      expect(parsed.data.companions).toEqual([{ id: "c1", name: "", reimbursed: false }]);
+      expect(parsed.data.companions).toEqual([{ id: "c1", name: "", reimbursed: false, amountOverride: null }]);
     });
 
     it("rejects more than 50 companions", () => {
       const companions = Array.from({ length: 51 }, (_, i) => ({ id: `c${i}`, name: `person${i}` }));
       const parsed = eventFormSchema.safeParse({ ...baseInput, companions });
       expect(parsed.success).toBe(false);
+    });
+
+    describe("amountOverride", () => {
+      it("collapses empty string and undefined to null", () => {
+        const parsed = eventFormSchema.safeParse({
+          ...baseInput,
+          companions: [{ id: "c1", name: "山田太郎", amountOverride: "" }],
+        });
+        expect(parsed.success).toBe(true);
+        if (!parsed.success) return;
+        expect(parsed.data.companions[0].amountOverride).toBeNull();
+      });
+
+      it("accepts 0 (a comped/invited ticket)", () => {
+        const parsed = eventFormSchema.safeParse({
+          ...baseInput,
+          companions: [{ id: "c1", name: "山田太郎", amountOverride: 0 }],
+        });
+        expect(parsed.success).toBe(true);
+        if (!parsed.success) return;
+        expect(parsed.data.companions[0].amountOverride).toBe(0);
+      });
+
+      it("coerces a valid numeric string", () => {
+        const parsed = eventFormSchema.safeParse({
+          ...baseInput,
+          companions: [{ id: "c1", name: "山田太郎", amountOverride: "7590" }],
+        });
+        expect(parsed.success).toBe(true);
+        if (!parsed.success) return;
+        expect(parsed.data.companions[0].amountOverride).toBe(7590);
+      });
+
+      it("rejects a negative value", () => {
+        const parsed = eventFormSchema.safeParse({
+          ...baseInput,
+          companions: [{ id: "c1", name: "山田太郎", amountOverride: -100 }],
+        });
+        expect(parsed.success).toBe(false);
+      });
+
+      it("rejects a non-numeric string", () => {
+        const parsed = eventFormSchema.safeParse({
+          ...baseInput,
+          companions: [{ id: "c1", name: "山田太郎", amountOverride: "abc" }],
+        });
+        expect(parsed.success).toBe(false);
+      });
     });
   });
 
