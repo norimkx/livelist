@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 
 import {
+  companionAmounts,
   eventDateOnly,
   formatEventDate,
   formatEventDateOnly,
@@ -8,10 +9,10 @@ import {
   formatYen,
   parseCompanions,
   perPersonAmount,
+  selfAmount,
   syncCompanionsToTicketCount,
   toJstMidnightUtc,
   unsettledAmount,
-  unsettledCompanionCount,
   type Companion,
 } from "./format";
 
@@ -100,7 +101,7 @@ describe("parseCompanions", () => {
 
   it("keeps well-formed entries and coerces reimbursed to a strict boolean", () => {
     const result = parseCompanions([{ id: "c1", name: "山田太郎", reimbursed: true }]);
-    expect(result).toEqual([{ id: "c1", name: "山田太郎", reimbursed: true }]);
+    expect(result).toEqual([{ id: "c1", name: "山田太郎", reimbursed: true, amountOverride: null }]);
   });
 
   it("drops malformed entries (missing id/name, non-object items)", () => {
@@ -111,12 +112,30 @@ describe("parseCompanions", () => {
       "not an object",
       null,
     ]);
-    expect(result).toEqual([{ id: "c1", name: "OK", reimbursed: false }]);
+    expect(result).toEqual([{ id: "c1", name: "OK", reimbursed: false, amountOverride: null }]);
+  });
+
+  it("keeps a well-formed amountOverride and drops a malformed one to null", () => {
+    const result = parseCompanions([
+      { id: "c1", name: "山田太郎", reimbursed: false, amountOverride: 7590 },
+      { id: "c2", name: "鈴木花子", reimbursed: false, amountOverride: "7590" },
+      { id: "c3", name: "佐藤次郎", reimbursed: false, amountOverride: NaN },
+    ]);
+    expect(result).toEqual([
+      { id: "c1", name: "山田太郎", reimbursed: false, amountOverride: 7590 },
+      { id: "c2", name: "鈴木花子", reimbursed: false, amountOverride: null },
+      { id: "c3", name: "佐藤次郎", reimbursed: false, amountOverride: null },
+    ]);
   });
 });
 
 describe("syncCompanionsToTicketCount", () => {
-  const c = (id: string, reimbursed = false): Companion => ({ id, name: `name-${id}`, reimbursed });
+  const c = (id: string, reimbursed = false): Companion => ({
+    id,
+    name: `name-${id}`,
+    reimbursed,
+    amountOverride: null,
+  });
 
   it("collapses to an empty array when ticketCount is null, 0, or 1", () => {
     const existing = [c("a"), c("b")];
@@ -147,29 +166,65 @@ describe("syncCompanionsToTicketCount", () => {
   });
 });
 
-describe("unsettledCompanionCount", () => {
-  it("returns 0 when ticketCount is missing or below 2", () => {
-    expect(unsettledCompanionCount(null, [])).toBe(0);
-    expect(unsettledCompanionCount(1, [])).toBe(0);
+describe("selfAmount", () => {
+  const c = (id: string, amountOverride: number | null = null): Companion => ({
+    id,
+    name: `name-${id}`,
+    reimbursed: false,
+    amountOverride,
   });
 
-  it("subtracts the ticket holder and settled companions", () => {
-    const companions = [
-      { id: "a", name: "A", reimbursed: true },
-      { id: "b", name: "B", reimbursed: false },
-      { id: "c", name: "C", reimbursed: false },
-    ];
-    // ticketCount 4 -> 3 non-self tickets, 1 settled -> 2 unsettled
-    expect(unsettledCompanionCount(4, companions)).toBe(2);
+  it("returns null when totalAmount or ticketCount is missing", () => {
+    expect(selfAmount(null, 2, [])).toBeNull();
+    expect(selfAmount(10000, null, [])).toBeNull();
   });
 
-  it("clamps at 0 when settled count exceeds ticketCount - 1", () => {
-    const companions = [
-      { id: "a", name: "A", reimbursed: true },
-      { id: "b", name: "B", reimbursed: true },
-      { id: "c", name: "C", reimbursed: true },
-    ];
-    expect(unsettledCompanionCount(2, companions)).toBe(0);
+  it("matches perPersonAmount when no companion has an override", () => {
+    const companions = [c("a"), c("b")];
+    expect(selfAmount(10000, 3, companions)).toBe(perPersonAmount(10000, 3));
+  });
+
+  it("splits only the amount left after subtracting overrides, across self + non-overridden companions", () => {
+    // self + 1 companion overridden to 7590 -> self pays 18480 - 7590 = 10890
+    expect(selfAmount(18480, 2, [c("a", 7590)])).toBe(10890);
+  });
+});
+
+describe("companionAmounts", () => {
+  const c = (id: string, amountOverride: number | null = null): Companion => ({
+    id,
+    name: `name-${id}`,
+    reimbursed: false,
+    amountOverride,
+  });
+
+  it("returns null for every companion when totalAmount or ticketCount is missing", () => {
+    expect(companionAmounts(null, 2, [c("a")])).toEqual([null]);
+    expect(companionAmounts(10000, null, [c("a")])).toEqual([null]);
+  });
+
+  it("falls back to the same even split as perPersonAmount when no companion has an override", () => {
+    const companions = [c("a"), c("b")];
+    expect(companionAmounts(10000, 3, companions)).toEqual([
+      perPersonAmount(10000, 3),
+      perPersonAmount(10000, 3),
+    ]);
+  });
+
+  it("uses the override for that companion and splits the remainder across the rest", () => {
+    // self + 1 companion, companion overridden to 7590 -> self/remainder = 18480 - 7590 = 10890
+    const companions = [c("a", 7590)];
+    expect(companionAmounts(18480, 2, companions)).toEqual([7590]);
+  });
+
+  it("splits the remaining amount evenly across non-overridden companions", () => {
+    // ticketCount 4 (self + 3 companions), one companion overridden to 5000
+    // remaining = 30000 - 5000 = 25000, remaining people = 4 - 1 = 3
+    const companions = [c("a", 5000), c("b"), c("c")];
+    const result = companionAmounts(30000, 4, companions);
+    expect(result[0]).toBe(5000);
+    expect(result[1]).toBe(Math.ceil(25000 / 3));
+    expect(result[2]).toBe(Math.ceil(25000 / 3));
   });
 });
 
@@ -179,12 +234,21 @@ describe("unsettledAmount", () => {
     expect(unsettledAmount(10000, null, [])).toBe(0);
   });
 
-  it("multiplies the unsettled count by the (rounded-up) per-person amount", () => {
+  it("sums only unreimbursed companions' amounts", () => {
     const companions = [
-      { id: "a", name: "A", reimbursed: true },
-      { id: "b", name: "B", reimbursed: false },
+      { id: "a", name: "A", reimbursed: true, amountOverride: null },
+      { id: "b", name: "B", reimbursed: false, amountOverride: null },
     ];
-    // ticketCount 3 -> perPerson = ceil(10000/3) = 3334, unsettled count = 1
+    // ticketCount 3 -> perPerson = ceil(10000/3) = 3334, only "b" unsettled
     expect(unsettledAmount(10000, 3, companions)).toBe(3334);
+  });
+
+  it("uses each companion's overridden amount when reconciling the unsettled total", () => {
+    const companions = [
+      { id: "a", name: "A", reimbursed: false, amountOverride: 7590 },
+      { id: "b", name: "B", reimbursed: false, amountOverride: null },
+    ];
+    // ticketCount 2 -> "a" owes its override 7590, "b" (fallback) owes 18480 - 7590 = 10890
+    expect(unsettledAmount(18480, 2, companions)).toBe(7590 + 10890);
   });
 });

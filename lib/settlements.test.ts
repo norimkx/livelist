@@ -71,6 +71,36 @@ describe("buildSettlementRows", () => {
     ]);
   });
 
+  it("uses a companion's amountOverride and reconciles the rest against totalAmount", () => {
+    const events = [
+      makeEvent({
+        id: "evt-1",
+        totalAmount: 18480,
+        ticketCount: 2,
+        companions: [{ id: "c1", name: "鈴木花子", reimbursed: false, amountOverride: 7590 }],
+      }),
+      makeEvent({
+        id: "evt-2",
+        totalAmount: 30000,
+        ticketCount: 4,
+        companions: [
+          { id: "c2", name: "A", reimbursed: false, amountOverride: 5000 },
+          { id: "c3", name: "B", reimbursed: false },
+          { id: "c4", name: "C", reimbursed: false },
+        ],
+      }),
+    ];
+
+    const rows = buildSettlementRows(events);
+
+    expect(rows.map((r) => [r.companionId, r.amount])).toEqual([
+      ["c1", 7590],
+      ["c2", 5000],
+      ["c3", Math.ceil((30000 - 5000) / 3)],
+      ["c4", Math.ceil((30000 - 5000) / 3)],
+    ]);
+  });
+
   it("produces no rows for an event with no companions", () => {
     const events = [makeEvent({ companions: [] }), makeEvent({ companions: null })];
     expect(buildSettlementRows(events)).toEqual([]);

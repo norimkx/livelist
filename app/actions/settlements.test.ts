@@ -52,14 +52,30 @@ describe("toggleCompanionReimbursed", () => {
       where: { id: "evt-1" },
       data: {
         companions: [
-          { id: "c1", name: "山田太郎", reimbursed: true },
-          { id: "c2", name: "鈴木花子", reimbursed: false },
+          { id: "c1", name: "山田太郎", reimbursed: true, amountOverride: null },
+          { id: "c2", name: "鈴木花子", reimbursed: false, amountOverride: null },
         ],
       },
     });
     expect(mockRevalidatePath).toHaveBeenCalledWith("/");
     expect(mockRevalidatePath).toHaveBeenCalledWith("/events");
     expect(mockRevalidatePath).toHaveBeenCalledWith("/settlements");
+  });
+
+  it("preserves a companion's amountOverride when toggling reimbursed", async () => {
+    mockPrisma.event.findUnique.mockResolvedValueOnce({
+      companions: [{ id: "c1", name: "鈴木花子", reimbursed: false, amountOverride: 7590 }],
+    } as never);
+    mockPrisma.event.update.mockResolvedValueOnce({} as never);
+
+    await toggleCompanionReimbursed("evt-1", "c1", true);
+
+    expect(mockPrisma.event.update).toHaveBeenCalledWith({
+      where: { id: "evt-1" },
+      data: {
+        companions: [{ id: "c1", name: "鈴木花子", reimbursed: true, amountOverride: 7590 }],
+      },
+    });
   });
 
   it("returns a Japanese error and skips revalidation when prisma throws", async () => {
