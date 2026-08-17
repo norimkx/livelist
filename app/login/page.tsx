@@ -27,8 +27,11 @@ export default function LoginPage() {
       const result = await verifyAuthentication(response);
       if (!result.ok) {
         setError(result.error ?? "ログインに失敗しました");
+        return;
       }
-      // On success the server action redirects; nothing left to do here.
+      // Full navigation (not router.push) so the new session cookie is
+      // picked up by middleware and every Server Component on the next load.
+      window.location.href = "/";
     } catch (e) {
       setError("パスキーによるログインに失敗しました。もう一度お試しください。");
     } finally {

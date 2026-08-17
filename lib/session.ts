@@ -40,7 +40,13 @@ export async function getCurrentUserId(): Promise<string | null> {
 export async function requireUserId(): Promise<string> {
   const userId = await getCurrentUserId();
   if (!userId) {
-    cookies().delete(SESSION_COOKIE_NAME);
+    try {
+      // Best-effort cleanup: only Server Actions/Route Handlers may mutate
+      // cookies, but this is also called from Server Component page bodies
+      // (e.g. an already-locked user loading a page), where it throws. The
+      // redirect below is what actually matters in that case.
+      cookies().delete(SESSION_COOKIE_NAME);
+    } catch {}
     redirect("/login");
   }
   return userId;

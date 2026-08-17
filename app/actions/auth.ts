@@ -2,7 +2,6 @@
 
 import crypto from "node:crypto";
 import { cookies } from "next/headers";
-import { redirect } from "next/navigation";
 import { Prisma } from "@prisma/client";
 import type {
   AuthenticationResponseJSON,
@@ -272,7 +271,7 @@ export async function verifyAuthentication(
   cookies().set(SESSION_COOKIE_NAME, token, cookieOptions(SESSION_MAX_AGE_SECONDS));
   cookies().delete(WEBAUTHN_CHALLENGE_COOKIE);
 
-  redirect("/");
+  return { ok: true };
 }
 
 export async function verifyRecoveryCode(username: string, code: string): Promise<ActionResult<null>> {
@@ -381,10 +380,9 @@ export async function completeRecovery(
   cookies().delete(WEBAUTHN_CHALLENGE_COOKIE);
   cookies().delete(RECOVERY_SESSION_COOKIE);
 
-  redirect("/settings");
+  return { ok: true };
 }
 
 export async function logout(): Promise<void> {
   cookies().delete(SESSION_COOKIE_NAME);
-  redirect("/login");
 }

@@ -20,6 +20,13 @@ export function NavBar({ isAdmin = false }: { isAdmin?: boolean }) {
 
   const links = navLinks.filter((link) => !link.adminOnly || isAdmin);
 
+  async function handleLogout() {
+    await logout();
+    // Full navigation (not router.push) so the cleared session cookie is
+    // picked up by middleware and every Server Component on the next load.
+    window.location.href = "/login";
+  }
+
   return (
     <header className="sticky top-0 z-40 border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
       <div className="container flex h-14 items-center justify-between">
@@ -48,7 +55,7 @@ export function NavBar({ isAdmin = false }: { isAdmin?: boolean }) {
               );
             })}
           </div>
-          <Button variant="ghost" size="sm" onClick={() => logout()}>
+          <Button variant="ghost" size="sm" onClick={() => handleLogout()}>
             <LogOut className="h-4 w-4" />
             <span className="hidden sm:inline">ログアウト</span>
           </Button>

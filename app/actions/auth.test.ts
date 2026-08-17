@@ -240,9 +240,9 @@ describe("verifyRecoveryCode", () => {
 });
 
 describe("logout", () => {
-  it("deletes the session cookie and redirects to /login", async () => {
-    await expect(logout()).rejects.toThrow("REDIRECT:/login");
+  it("deletes the session cookie without redirecting (the client navigates itself)", async () => {
+    await logout();
     expect(mockCookieDelete).toHaveBeenCalledWith(SESSION_COOKIE_NAME);
-    expect(mockRedirect).toHaveBeenCalledWith("/login");
+    expect(mockRedirect).not.toHaveBeenCalled();
   });
 });

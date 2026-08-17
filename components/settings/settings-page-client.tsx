@@ -169,8 +169,11 @@ export function SettingsPageClient({ username, role, passkeys, recoveryCodeCount
       const result = await deleteOwnAccount(deleteConfirmValue);
       if (!result.ok) {
         setDeleteError(result.error);
+        return;
       }
-      // On success the server action redirects to /login.
+      // Full navigation (not router.push) so the cleared session cookie is
+      // picked up by middleware and every Server Component on the next load.
+      window.location.href = "/login";
     } finally {
       setDeleting(false);
     }
