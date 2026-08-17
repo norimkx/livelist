@@ -110,9 +110,7 @@ describe("verifyRegistration", () => {
   });
 
   async function withValidChallenge(inviteToken: string | null) {
-    mockCookieGet.mockReturnValueOnce(undefined);
-    const optionsResult = await getRegistrationOptions("newuser", inviteToken ?? undefined);
-    void optionsResult;
+    await getRegistrationOptions("newuser", inviteToken ?? undefined);
     const setCall = mockCookieSet.mock.calls.at(-1);
     mockCookieGet.mockReturnValue({ value: setCall![1] });
   }
