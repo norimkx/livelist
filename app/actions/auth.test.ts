@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 
 const { mockRedirect, mockCookieGet, mockCookieSet, mockCookieDelete } = vi.hoisted(() => ({
   mockRedirect: vi.fn((path: string) => {
@@ -51,8 +51,23 @@ type MockedPrisma = {
 
 const mockPrisma = prisma as unknown as MockedPrisma;
 
+// These actions sign/verify real challenge & session cookies via lib/auth.ts
+// (only @/lib/webauthn and @/lib/prisma are mocked above), so SESSION_SECRET
+// must be set explicitly here rather than relying on a local .env being
+// auto-loaded — CI has no .env file.
+const ORIGINAL_SESSION_SECRET = process.env.SESSION_SECRET;
+
 beforeEach(() => {
   vi.clearAllMocks();
+  process.env.SESSION_SECRET = "test-session-secret";
+});
+
+afterEach(() => {
+  if (ORIGINAL_SESSION_SECRET === undefined) {
+    delete process.env.SESSION_SECRET;
+  } else {
+    process.env.SESSION_SECRET = ORIGINAL_SESSION_SECRET;
+  }
 });
 
 describe("getRegistrationOptions", () => {
