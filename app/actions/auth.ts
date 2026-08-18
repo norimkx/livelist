@@ -174,9 +174,7 @@ export async function verifyRegistration(
         data: recoveryCodes.map((code) => ({ userId: user.id, codeHash: hashRecoveryCode(code) })),
       });
 
-      if (isFirstUser) {
-        await tx.event.updateMany({ where: { userId: null }, data: { userId: user.id } });
-      } else if (invite) {
+      if (!isFirstUser && invite) {
         await tx.invite.update({ where: { id: invite.id }, data: { usedCount: { increment: 1 } } });
       }
     });

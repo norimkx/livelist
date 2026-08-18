@@ -140,7 +140,7 @@ describe("verifyRegistration", () => {
     expect(result).toEqual({ ok: false, error: expect.any(String) });
   });
 
-  it("bootstraps the first user as ADMIN, backfills orphaned events, and issues a session", async () => {
+  it("bootstraps the first user as ADMIN and issues a session", async () => {
     mockPrisma.user.findFirst.mockResolvedValueOnce(null);
     mockPrisma.user.count.mockResolvedValueOnce(0);
     await withValidChallenge(null);
@@ -154,10 +154,9 @@ describe("verifyRegistration", () => {
     const txUser = { count: vi.fn().mockResolvedValue(0), create: vi.fn().mockResolvedValue({ id: "u1" }) };
     const txPasskey = { create: vi.fn() };
     const txRecoveryCode = { createMany: vi.fn() };
-    const txEvent = { updateMany: vi.fn() };
     const txInvite = { findUnique: vi.fn(), update: vi.fn() };
     mockPrisma.$transaction.mockImplementationOnce(async (fn: (tx: unknown) => unknown) =>
-      fn({ user: txUser, passkey: txPasskey, recoveryCode: txRecoveryCode, event: txEvent, invite: txInvite })
+      fn({ user: txUser, passkey: txPasskey, recoveryCode: txRecoveryCode, invite: txInvite })
     );
 
     const result = await verifyRegistration({} as never);
@@ -165,7 +164,7 @@ describe("verifyRegistration", () => {
     expect(txUser.create).toHaveBeenCalledWith(
       expect.objectContaining({ data: expect.objectContaining({ role: "ADMIN" }) })
     );
-    expect(txEvent.updateMany).toHaveBeenCalledWith({ where: { userId: null }, data: { userId: "u1" } });
+    expect(txInvite.update).not.toHaveBeenCalled();
     expect(mockCookieSet).toHaveBeenCalledWith(SESSION_COOKIE_NAME, expect.any(String), expect.any(Object));
   });
 
@@ -184,10 +183,9 @@ describe("verifyRegistration", () => {
     const txUser = { count: vi.fn().mockResolvedValue(1), create: vi.fn().mockResolvedValue({ id: "u2" }) };
     const txPasskey = { create: vi.fn() };
     const txRecoveryCode = { createMany: vi.fn() };
-    const txEvent = { updateMany: vi.fn() };
     const txInvite = { findUnique: vi.fn().mockResolvedValue({ id: "inv-1", revokedAt: null, usedCount: 0, maxUses: 2 }), update: vi.fn() };
     mockPrisma.$transaction.mockImplementationOnce(async (fn: (tx: unknown) => unknown) =>
-      fn({ user: txUser, passkey: txPasskey, recoveryCode: txRecoveryCode, event: txEvent, invite: txInvite })
+      fn({ user: txUser, passkey: txPasskey, recoveryCode: txRecoveryCode, invite: txInvite })
     );
 
     const result = await verifyRegistration({} as never);
@@ -196,7 +194,6 @@ describe("verifyRegistration", () => {
       expect.objectContaining({ data: expect.objectContaining({ role: "MEMBER" }) })
     );
     expect(txInvite.update).toHaveBeenCalledWith({ where: { id: "inv-1" }, data: { usedCount: { increment: 1 } } });
-    expect(txEvent.updateMany).not.toHaveBeenCalled();
   });
 
   it("reports a friendly error on a username collision (P2002)", async () => {

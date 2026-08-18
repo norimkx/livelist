@@ -8,7 +8,7 @@ function makeEvent(overrides: Partial<Event> = {}): Event {
   seq += 1;
   return {
     id: `evt-${seq}`,
-    userId: null,
+    userId: "user-1",
     title: "テストライブ",
     eventDate: new Date(Date.UTC(2026, 7, 14)), // Aug 14 2026 (JST calendar day)
     openTime: null,
