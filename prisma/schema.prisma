@@ -25,6 +25,11 @@ enum UserStatus {
   LOCKED
 }
 
+model AppSettings {
+  id               Int     @id @default(1)
+  registrationOpen Boolean @default(true)
+}
+
 model User {
   id                String     @id @default(uuid())
   username          String     @unique

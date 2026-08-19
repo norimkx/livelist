@@ -2,7 +2,7 @@
 
 import crypto from "node:crypto";
 import { cookies } from "next/headers";
-import { Prisma } from "@prisma/client";
+import { Prisma, type Invite, type PrismaClient } from "@prisma/client";
 import type {
   AuthenticationResponseJSON,
   AuthenticatorTransportFuture,
@@ -12,6 +12,7 @@ import type {
 } from "@simplewebauthn/server";
 
 import { prisma } from "@/lib/prisma";
+import { isRegistrationOpen } from "@/lib/app-settings";
 import {
   cookieOptions,
   createSessionToken,
@@ -52,6 +53,25 @@ function inviteUsageError(
   return null;
 }
 
+const REGISTRATION_CLOSED_ERROR = "現在、新規登録を停止しています。管理者にお問い合わせください。";
+
+async function resolveInviteGate(
+  client: PrismaClient | Prisma.TransactionClient,
+  inviteToken: string | undefined,
+  isFirstUser: boolean
+): Promise<{ ok: true; invite: Invite | null } | { ok: false; error: string }> {
+  if (isFirstUser) return { ok: true, invite: null };
+
+  if (inviteToken) {
+    const invite = await client.invite.findUnique({ where: { token: inviteToken } });
+    if (!inviteUsageError(invite)) return { ok: true, invite };
+  }
+
+  if (await isRegistrationOpen(client)) return { ok: true, invite: null };
+
+  return { ok: false, error: inviteToken ? INVALID_INVITE_ERROR : REGISTRATION_CLOSED_ERROR };
+}
+
 type RegistrationChallengePayload = {
   purpose: "register";
   challenge: string;
@@ -88,14 +108,8 @@ export async function getRegistrationOptions(
   }
 
   const isFirstUser = (await prisma.user.count()) === 0;
-  if (!isFirstUser) {
-    if (!inviteToken) {
-      return { ok: false, error: "招待リンクが必要です。管理者に招待リンクを発行してもらってください。" };
-    }
-    const invite = await prisma.invite.findUnique({ where: { token: inviteToken } });
-    const err = inviteUsageError(invite);
-    if (err) return { ok: false, error: err };
-  }
+  const gate = await resolveInviteGate(prisma, inviteToken, isFirstUser);
+  if (!gate.ok) return { ok: false, error: gate.error };
 
   const pendingUserId = crypto.randomUUID();
   const options = await buildRegistrationOptions({ userId: pendingUserId, username: trimmed });
@@ -141,15 +155,9 @@ export async function verifyRegistration(
     await prisma.$transaction(async (tx) => {
       const isFirstUser = (await tx.user.count()) === 0;
 
-      let invite = null;
-      if (!isFirstUser) {
-        if (!payload.inviteToken) {
-          throw new Error("招待リンクが必要です。管理者に招待リンクを発行してもらってください。");
-        }
-        invite = await tx.invite.findUnique({ where: { token: payload.inviteToken } });
-        const err = inviteUsageError(invite);
-        if (err) throw new Error(err);
-      }
+      const gate = await resolveInviteGate(tx, payload.inviteToken ?? undefined, isFirstUser);
+      if (!gate.ok) throw new Error(gate.error);
+      const invite = gate.invite;
 
       const user = await tx.user.create({
         data: {

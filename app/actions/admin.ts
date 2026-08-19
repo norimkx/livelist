@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 
 import { prisma } from "@/lib/prisma";
 import { requireAdmin } from "@/lib/session";
+import { isRegistrationOpen } from "@/lib/app-settings";
 
 type ActionResult<T> = { ok: true; data: T } | { ok: false; error: string };
 
@@ -84,6 +85,22 @@ export async function updateInviteMaxUses(id: string, maxUses: number): Promise<
 export async function revokeInvite(id: string): Promise<ActionResult<null>> {
   await requireAdmin();
   await prisma.invite.update({ where: { id }, data: { revokedAt: new Date() } });
+  revalidatePath("/admin");
+  return { ok: true, data: null };
+}
+
+export async function getRegistrationOpen(): Promise<boolean> {
+  await requireAdmin();
+  return isRegistrationOpen(prisma);
+}
+
+export async function setRegistrationOpen(open: boolean): Promise<ActionResult<null>> {
+  await requireAdmin();
+  await prisma.appSettings.upsert({
+    where: { id: 1 },
+    update: { registrationOpen: open },
+    create: { id: 1, registrationOpen: open },
+  });
   revalidatePath("/admin");
   return { ok: true, data: null };
 }

@@ -3,7 +3,7 @@
 import * as React from "react";
 import { useRouter } from "next/navigation";
 import type { UserRole, UserStatus } from "@prisma/client";
-import { Copy, Lock, Loader2, Trash2, Unlock } from "lucide-react";
+import { Copy, Lock, Loader2, Trash2, Unlock, UserPlus, UserX } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -24,6 +24,7 @@ import {
   deleteUser,
   lockUser,
   revokeInvite,
+  setRegistrationOpen,
   unlockUser,
   updateInviteMaxUses,
 } from "@/app/actions/admin";
@@ -51,6 +52,7 @@ type Props = {
   currentUserId: string;
   users: UserRow[];
   invites: InviteRow[];
+  registrationOpen: boolean;
 };
 
 function formatDate(iso: string): string {
@@ -62,10 +64,11 @@ function inviteUrl(token: string): string {
   return `${origin}/register?invite=${token}`;
 }
 
-export function AdminPageClient({ currentUserId, users, invites }: Props) {
+export function AdminPageClient({ currentUserId, users, invites, registrationOpen }: Props) {
   const router = useRouter();
   const { toast } = useToast();
 
+  const [togglingRegistration, setTogglingRegistration] = React.useState(false);
   const [busyUserId, setBusyUserId] = React.useState<string | null>(null);
   const [deleteTarget, setDeleteTarget] = React.useState<UserRow | null>(null);
   const [deleting, setDeleting] = React.useState(false);
@@ -87,6 +90,20 @@ export function AdminPageClient({ currentUserId, users, invites }: Props) {
       router.refresh();
     } finally {
       setBusyUserId(null);
+    }
+  }
+
+  async function handleToggleRegistration() {
+    setTogglingRegistration(true);
+    try {
+      const result = await setRegistrationOpen(!registrationOpen);
+      if (!result.ok) {
+        toast(result.error, "error");
+        return;
+      }
+      router.refresh();
+    } finally {
+      setTogglingRegistration(false);
     }
   }
 
@@ -166,6 +183,42 @@ export function AdminPageClient({ currentUserId, users, invites }: Props) {
   return (
     <div className="mx-auto max-w-4xl space-y-6">
       <h1 className="text-2xl font-bold">管理</h1>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>新規登録</CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-3">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex items-center gap-2">
+              <Badge variant={registrationOpen ? "outline" : "destructive"} className="shrink-0">
+                {registrationOpen ? "受付中" : "停止中"}
+              </Badge>
+              <p className="text-sm text-muted-foreground">
+                招待リンクなしでの新規登録を{registrationOpen ? "受け付けています" : "停止しています"}
+              </p>
+            </div>
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={togglingRegistration}
+              onClick={handleToggleRegistration}
+            >
+              {togglingRegistration ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : registrationOpen ? (
+                <UserX className="h-4 w-4" />
+              ) : (
+                <UserPlus className="h-4 w-4" />
+              )}
+              {registrationOpen ? "受付を停止" : "受付を再開"}
+            </Button>
+          </div>
+          <p className="text-xs text-muted-foreground">
+            停止中でも、発行済みの招待リンクからは引き続き登録できます。
+          </p>
+        </CardContent>
+      </Card>
 
       <Card>
         <CardHeader>

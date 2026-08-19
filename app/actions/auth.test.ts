@@ -27,6 +27,7 @@ vi.mock("@/lib/prisma", () => ({
     invite: { findUnique: vi.fn(), update: vi.fn() },
     passkey: { findUnique: vi.fn(), update: vi.fn(), create: vi.fn() },
     recoveryCode: { updateMany: vi.fn() },
+    appSettings: { findFirst: vi.fn() },
     $transaction: vi.fn(),
   },
 }));
@@ -46,6 +47,7 @@ type MockedPrisma = {
   invite: Record<"findUnique" | "update", ReturnType<typeof vi.fn>>;
   passkey: Record<"findUnique" | "update" | "create", ReturnType<typeof vi.fn>>;
   recoveryCode: Record<"updateMany", ReturnType<typeof vi.fn>>;
+  appSettings: Record<"findFirst", ReturnType<typeof vi.fn>>;
   $transaction: ReturnType<typeof vi.fn>;
 };
 
@@ -83,20 +85,40 @@ describe("getRegistrationOptions", () => {
     expect(result).toEqual({ ok: false, error: expect.any(String) });
   });
 
-  it("requires an invite token when the User table isn't empty", async () => {
+  it("requires an invite token when the User table isn't empty and registration is closed", async () => {
     mockPrisma.user.findFirst.mockResolvedValueOnce(null);
     mockPrisma.user.count.mockResolvedValueOnce(1);
+    mockPrisma.appSettings.findFirst.mockResolvedValueOnce({ registrationOpen: false });
     const result = await getRegistrationOptions("newuser");
     expect(result.ok).toBe(false);
     expect(mockPrisma.invite.findUnique).not.toHaveBeenCalled();
   });
 
-  it("rejects a revoked or exhausted invite", async () => {
+  it("rejects a revoked or exhausted invite when registration is closed", async () => {
     mockPrisma.user.findFirst.mockResolvedValueOnce(null);
     mockPrisma.user.count.mockResolvedValueOnce(1);
     mockPrisma.invite.findUnique.mockResolvedValueOnce({ revokedAt: null, usedCount: 2, maxUses: 2 });
+    mockPrisma.appSettings.findFirst.mockResolvedValueOnce({ registrationOpen: false });
     const result = await getRegistrationOptions("newuser", "some-token");
     expect(result.ok).toBe(false);
+  });
+
+  it("allows registration without an invite when registration is open", async () => {
+    mockPrisma.user.findFirst.mockResolvedValueOnce(null);
+    mockPrisma.user.count.mockResolvedValueOnce(1);
+    mockPrisma.appSettings.findFirst.mockResolvedValueOnce({ registrationOpen: true });
+    const result = await getRegistrationOptions("newuser");
+    expect(result.ok).toBe(true);
+    expect(mockPrisma.invite.findUnique).not.toHaveBeenCalled();
+  });
+
+  it("ignores an invalid invite and still allows registration when registration is open", async () => {
+    mockPrisma.user.findFirst.mockResolvedValueOnce(null);
+    mockPrisma.user.count.mockResolvedValueOnce(1);
+    mockPrisma.invite.findUnique.mockResolvedValueOnce({ revokedAt: null, usedCount: 2, maxUses: 2 });
+    mockPrisma.appSettings.findFirst.mockResolvedValueOnce({ registrationOpen: true });
+    const result = await getRegistrationOptions("newuser", "some-token");
+    expect(result.ok).toBe(true);
   });
 
   it("allows registration without an invite when the User table is empty", async () => {
@@ -194,6 +216,61 @@ describe("verifyRegistration", () => {
       expect.objectContaining({ data: expect.objectContaining({ role: "MEMBER" }) })
     );
     expect(txInvite.update).toHaveBeenCalledWith({ where: { id: "inv-1" }, data: { usedCount: { increment: 1 } } });
+  });
+
+  it("allows registration without an invite when registration is open", async () => {
+    mockPrisma.user.findFirst.mockResolvedValueOnce(null);
+    mockPrisma.user.count.mockResolvedValueOnce(1);
+    mockPrisma.appSettings.findFirst.mockResolvedValueOnce({ registrationOpen: true });
+    await withValidChallenge(null);
+    vi.mocked(verifyRegistrationCeremony).mockResolvedValueOnce({
+      verified: true,
+      registrationInfo: {
+        credential: { id: "cred-4", publicKey: new Uint8Array([1]), counter: 0, transports: [] },
+      },
+    } as never);
+
+    const txUser = { count: vi.fn().mockResolvedValue(1), create: vi.fn().mockResolvedValue({ id: "u4" }) };
+    const txPasskey = { create: vi.fn() };
+    const txRecoveryCode = { createMany: vi.fn() };
+    const txInvite = { findUnique: vi.fn(), update: vi.fn() };
+    const txAppSettings = { findFirst: vi.fn().mockResolvedValue({ registrationOpen: true }) };
+    mockPrisma.$transaction.mockImplementationOnce(async (fn: (tx: unknown) => unknown) =>
+      fn({ user: txUser, passkey: txPasskey, recoveryCode: txRecoveryCode, invite: txInvite, appSettings: txAppSettings })
+    );
+
+    const result = await verifyRegistration({} as never);
+    expect(result.ok).toBe(true);
+    expect(txUser.create).toHaveBeenCalledWith(
+      expect.objectContaining({ data: expect.objectContaining({ role: "MEMBER", invitedById: undefined }) })
+    );
+    expect(txInvite.update).not.toHaveBeenCalled();
+  });
+
+  it("rejects registration when registration is closed and no valid invite was given", async () => {
+    mockPrisma.user.findFirst.mockResolvedValueOnce(null);
+    mockPrisma.user.count.mockResolvedValueOnce(1);
+    mockPrisma.appSettings.findFirst.mockResolvedValueOnce({ registrationOpen: true });
+    await withValidChallenge(null);
+    vi.mocked(verifyRegistrationCeremony).mockResolvedValueOnce({
+      verified: true,
+      registrationInfo: {
+        credential: { id: "cred-5", publicKey: new Uint8Array([1]), counter: 0, transports: [] },
+      },
+    } as never);
+
+    const txUser = { count: vi.fn().mockResolvedValue(1), create: vi.fn() };
+    const txPasskey = { create: vi.fn() };
+    const txRecoveryCode = { createMany: vi.fn() };
+    const txInvite = { findUnique: vi.fn(), update: vi.fn() };
+    const txAppSettings = { findFirst: vi.fn().mockResolvedValue({ registrationOpen: false }) };
+    mockPrisma.$transaction.mockImplementationOnce(async (fn: (tx: unknown) => unknown) =>
+      fn({ user: txUser, passkey: txPasskey, recoveryCode: txRecoveryCode, invite: txInvite, appSettings: txAppSettings })
+    );
+
+    const result = await verifyRegistration({} as never);
+    expect(result.ok).toBe(false);
+    expect(txUser.create).not.toHaveBeenCalled();
   });
 
   it("reports a friendly error on a username collision (P2002)", async () => {
