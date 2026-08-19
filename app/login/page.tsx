@@ -56,6 +56,11 @@ export default function LoginPage() {
               パスキーを紛失した場合はこちら
             </Link>
           </p>
+          <p className="text-center text-xs text-muted-foreground">
+            <Link href="/register" className="underline underline-offset-2">
+              アカウントをお持ちでない方はこちらから登録
+            </Link>
+          </p>
         </CardContent>
       </Card>
     </div>
