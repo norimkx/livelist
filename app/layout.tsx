@@ -7,6 +7,7 @@ import { ToastProvider } from "@/components/ui/toast-provider";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { NavBar } from "@/components/nav-bar";
 import { BottomNav } from "@/components/bottom-nav";
+import { Footer } from "@/components/footer";
 import { getCurrentUser } from "@/lib/session";
 
 const notoSansJp = Noto_Sans_JP({
@@ -43,7 +44,10 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <TooltipProvider>
           <ToastProvider>
             <NavBar isAdmin={isAdmin} />
-            <main className="container pt-6 pb-24 sm:pb-6">{children}</main>
+            <main className="container pt-6 pb-24 sm:pb-6">
+              {children}
+              <Footer />
+            </main>
             <BottomNav isAdmin={isAdmin} />
           </ToastProvider>
         </TooltipProvider>
