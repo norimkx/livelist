@@ -256,7 +256,7 @@ export function SettingsPageClient({ username, role, passkeys, recoveryCodeCount
 
       <Card>
         <CardHeader>
-          <CardTitle>カレンダー配信(ics)</CardTitle>
+          <CardTitle>カレンダー配信 (ics)</CardTitle>
         </CardHeader>
         <CardContent className="space-y-3">
           <p className="break-all rounded-md border bg-muted/40 p-3 font-mono text-xs">{feedUrl}</p>
