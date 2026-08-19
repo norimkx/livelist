@@ -26,6 +26,7 @@ export function DatePicker({ value, onChange, placeholder = "日付を選択" }:
     return (
       <Input
         type="date"
+        className="max-w-full"
         value={value ? format(value, "yyyy-MM-dd") : ""}
         onChange={(e) => {
           const raw = e.target.value;
