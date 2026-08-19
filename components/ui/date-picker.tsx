@@ -8,7 +8,9 @@ import { CalendarIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Calendar } from "@/components/ui/calendar";
+import { Input } from "@/components/ui/input";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { useIsMobile } from "@/components/events/use-is-mobile";
 
 type DatePickerProps = {
   value?: Date;
@@ -18,6 +20,25 @@ type DatePickerProps = {
 
 export function DatePicker({ value, onChange, placeholder = "日付を選択" }: DatePickerProps) {
   const [open, setOpen] = React.useState(false);
+  const isMobile = useIsMobile();
+
+  if (isMobile) {
+    return (
+      <Input
+        type="date"
+        value={value ? format(value, "yyyy-MM-dd") : ""}
+        onChange={(e) => {
+          const raw = e.target.value;
+          if (!raw) {
+            onChange(undefined);
+            return;
+          }
+          const [y, m, d] = raw.split("-").map(Number);
+          onChange(new Date(y, m - 1, d));
+        }}
+      />
+    );
+  }
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
