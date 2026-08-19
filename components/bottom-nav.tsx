@@ -33,12 +33,12 @@ export function BottomNav({ isAdmin = false }: { isAdmin?: boolean }) {
               key={href}
               href={href}
               className={cn(
-                "flex flex-1 flex-col items-center justify-center gap-0.5 text-xs font-medium transition-colors",
+                "flex flex-1 flex-col items-center justify-center gap-0.5 text-[0.5rem] font-medium transition-colors",
                 active ? "text-primary" : "text-muted-foreground"
               )}
             >
               <Icon className="h-5 w-5" />
-              <span>{label}</span>
+              <span className="w-full truncate text-center">{label}</span>
             </Link>
           );
         })}
