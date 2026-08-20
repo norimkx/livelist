@@ -306,6 +306,10 @@ export function EventFormDialog({ open, onOpenChange, event, onSaved }: EventFor
               <Input
                 id="openTime"
                 type="time"
+                // iOS Safari renders type="time" with native menulist chrome
+                // (taller, no rounded border) unless appearance is reset —
+                // see 344503b for the same fix on the date field.
+                className="appearance-none"
                 value={form.openTime}
                 onChange={(e) => setForm((p) => ({ ...p, openTime: e.target.value }))}
               />
@@ -315,6 +319,7 @@ export function EventFormDialog({ open, onOpenChange, event, onSaved }: EventFor
               <Input
                 id="startTime"
                 type="time"
+                className="appearance-none"
                 value={form.startTime}
                 onChange={(e) => handleStartTimeChange(e.target.value)}
               />
@@ -324,6 +329,7 @@ export function EventFormDialog({ open, onOpenChange, event, onSaved }: EventFor
               <Input
                 id="endTime"
                 type="time"
+                className="appearance-none"
                 value={form.endTime}
                 onChange={(e) => handleEndTimeChange(e.target.value)}
               />
