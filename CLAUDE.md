@@ -15,6 +15,8 @@ npm run lint               # next lint
 npm run typecheck          # tsc --noEmit
 npm test                    # vitest run (unit + regression tests)
 npm run test:watch          # vitest, watch mode
+npm run test:e2e            # playwright e2e/regression suite (WebKit + Firefox, headless)
+npm run test:e2e:ui         # same suite in Playwright's interactive UI mode, for manually driving WebKit/Firefox
 
 npx prisma migrate dev --name <name>   # create/apply a migration locally
 npx prisma generate                     # regenerate the Prisma client after schema changes
@@ -25,6 +27,8 @@ npm run prisma:seed                     # seed sample data (prisma/seed.ts)
 Tests use Vitest (`vitest.config.ts`), colocated with their source as `*.test.ts` (e.g. `lib/format.ts` → `lib/format.test.ts`). Coverage focuses on the pure logic in `lib/` (date/time normalization, validation, ics export, auth token logic, recap math) and the Server Actions in `app/actions/` (Prisma mocked via `vi.mock("@/lib/prisma", ...)`, since the client is a module-level singleton with no DI seam) — in particular `app/actions/stats.test.ts` pins the KPI/href-sync invariant described below. `lib/event-filters.ts` and `lib/calendar-grid.ts` hold filter/sort and calendar-grid logic extracted out of the two client components that use them, specifically so it's unit-testable. `.github/workflows/ci.yml` runs typecheck/lint/test/build plus a `docker build` validation on every push to `main` and every PR; it does not deploy (Railway's own GitHub integration handles that separately).
 
 Local setup requires a running PostgreSQL instance with `DATABASE_URL` set in `.env` (copy from `.env.example`), plus `SESSION_SECRET` and `WEBAUTHN_RP_ID`/`WEBAUTHN_RP_NAME`/`WEBAUTHN_ORIGIN` for passkey auth.
+
+**E2E (Playwright)**: `playwright.config.ts` runs `e2e/*.spec.ts` against real WebKit and Firefox engines (`mobile-safari`/`desktop-safari`/`desktop-firefox`/`mobile-firefox` projects — no Chromium, since that's what's used during normal dev anyway), primarily so iOS-only WebKit rendering bugs (native date-input fallback, time-field overflow — see `105c1b6`) can be checked locally without an iOS device. Auth is passkey-only and WebKit doesn't support Playwright's CDP virtual-authenticator domain, so `e2e/auth.setup.ts` bypasses the WebAuthn ceremony entirely: it mints a session cookie directly via `lib/auth.ts`'s `createSessionToken` for the seeded `dev` user (`prisma/seed.ts`) and injects it as `storageState`, rather than driving a real passkey registration/login flow. Requires the local Postgres to have that seed user (`npm run prisma:seed`), and requires the host to have Playwright's WebKit/Firefox system dependencies installed (`npx playwright install-deps webkit firefox`, needs `sudo`) — not part of `npm install`, and out of scope for CI/Docker for now.
 
 ## Architecture
 
