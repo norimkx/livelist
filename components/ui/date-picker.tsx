@@ -26,7 +26,11 @@ export function DatePicker({ value, onChange, placeholder = "日付を選択" }:
     return (
       <Input
         type="date"
-        className="max-w-full"
+        // iOS Safari renders type="date" with its native "menulist" chrome
+        // (no rounded border, full-bleed width) unless appearance is reset,
+        // ignoring the app's Input styling entirely — appearance-none makes
+        // it respect the normal border/radius/padding like other fields.
+        className="max-w-full appearance-none"
         value={value ? format(value, "yyyy-MM-dd") : ""}
         onChange={(e) => {
           const raw = e.target.value;
