@@ -289,17 +289,20 @@ export function EventFormDialog({ open, onOpenChange, event, onSaved }: EventFor
             {errors.title && <p className="text-xs text-red-600 dark:text-red-400">{errors.title}</p>}
           </div>
 
-          <div className="space-y-1.5">
-            <Label>
-              開催日<span className="text-red-600 dark:text-red-400 ml-0.5">*</span>
-            </Label>
-            <DatePicker value={form.eventDate} onChange={(d) => setForm((p) => ({ ...p, eventDate: d }))} />
-            {errors.eventDate && <p className="text-xs text-red-600 dark:text-red-400">{errors.eventDate}</p>}
-          </div>
-
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+            <div className="sm:col-span-3">
+              <div className="flex items-center gap-2 sm:flex-col sm:items-start sm:gap-1.5">
+                <Label className="w-14 shrink-0 sm:w-auto">
+                  開催日<span className="text-red-600 dark:text-red-400 ml-0.5">*</span>
+                </Label>
+                <DatePicker value={form.eventDate} onChange={(d) => setForm((p) => ({ ...p, eventDate: d }))} />
+              </div>
+              {errors.eventDate && (
+                <p className="mt-1.5 text-xs text-red-600 dark:text-red-400">{errors.eventDate}</p>
+              )}
+            </div>
             <div className="flex items-center gap-2 sm:flex-col sm:items-start sm:gap-1.5">
-              <Label htmlFor="openTime" className="w-12 shrink-0 sm:w-auto">開場</Label>
+              <Label htmlFor="openTime" className="w-14 shrink-0 sm:w-auto">開場</Label>
               <Input
                 id="openTime"
                 type="time"
@@ -308,7 +311,7 @@ export function EventFormDialog({ open, onOpenChange, event, onSaved }: EventFor
               />
             </div>
             <div className="flex items-center gap-2 sm:flex-col sm:items-start sm:gap-1.5">
-              <Label htmlFor="startTime" className="w-12 shrink-0 sm:w-auto">開演</Label>
+              <Label htmlFor="startTime" className="w-14 shrink-0 sm:w-auto">開演</Label>
               <Input
                 id="startTime"
                 type="time"
@@ -317,7 +320,7 @@ export function EventFormDialog({ open, onOpenChange, event, onSaved }: EventFor
               />
             </div>
             <div className="flex items-center gap-2 sm:flex-col sm:items-start sm:gap-1.5">
-              <Label htmlFor="endTime" className="w-12 shrink-0 sm:w-auto">終演</Label>
+              <Label htmlFor="endTime" className="w-14 shrink-0 sm:w-auto">終演</Label>
               <Input
                 id="endTime"
                 type="time"
