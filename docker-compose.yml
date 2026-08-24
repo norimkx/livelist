@@ -1,0 +1,39 @@
+services:
+  db:
+    # Railway 本番環境と揃えるため PostgreSQL 18 を使用。
+    image: postgres:18-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: livelist
+      POSTGRES_PASSWORD: livelist
+      POSTGRES_DB: livelist
+    ports:
+      - "5432:5432"
+    volumes:
+      # postgres:18+ イメージはメジャーバージョン別ディレクトリ構成のため、
+      # /var/lib/postgresql/data ではなく /var/lib/postgresql 直下に単一マウントする。
+      - db_data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U livelist -d livelist"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  # 本番相当の Docker イメージでの動作確認用。npm run dev ではなく常にこちらで確認する。
+  app:
+    build:
+      context: .
+    ports:
+      - "3000:3000"
+    environment:
+      DATABASE_URL: postgresql://livelist:livelist@db:5432/livelist?schema=public
+      SESSION_SECRET: dev-local-session-secret-please-change
+      WEBAUTHN_RP_ID: localhost
+      WEBAUTHN_RP_NAME: LiveList
+      WEBAUTHN_ORIGIN: http://localhost:3000
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  db_data:

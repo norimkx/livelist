@@ -14,12 +14,21 @@
 
 ```bash
 cp .env.example .env
-# .env の DATABASE_URL / SESSION_SECRET / WEBAUTHN_* を編集(ローカル PostgreSQL を用意してください)
+# .env の DATABASE_URL / SESSION_SECRET / WEBAUTHN_* を編集
+
+docker compose up -d db   # ローカル PostgreSQL を起動 (localhost:5432)
 
 npm install
 npx prisma migrate dev
 npm run prisma:seed   # 任意: サンプルデータ投入
 npm run dev
+```
+
+アプリ本体の動作確認は常に Docker イメージ経由で行います
+(Railway と同じ Dockerfile ビルド、`http://localhost:3000` で起動)。
+
+```bash
+docker compose up --build   # db + app をまとめて起動
 ```
 
 http://localhost:3000 の `/register` で最初のユーザー(自動的にAdminになります)を登録してください。
