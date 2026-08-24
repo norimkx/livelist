@@ -364,7 +364,7 @@ export function EventFormDialog({ open, onOpenChange, event, onSaved }: EventFor
           </div>
 
           <div className="space-y-1.5">
-            <Label>チケット購入状況</Label>
+            <Label>チケット状況</Label>
             <RadioGroup
               value={form.ticketStatus}
               onValueChange={(v) => setForm((p) => ({ ...p, ticketStatus: v as TicketStatus }))}
