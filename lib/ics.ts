@@ -2,7 +2,7 @@ import { createEvents, type DateArray, type EventAttributes } from "ics";
 import { fromZonedTime } from "date-fns-tz";
 import type { Event } from "@prisma/client";
 
-import { EVENT_STATUS_ICS_TITLE_PREFIX, TICKET_STATUS_ICS_EMOJI, TICKET_STATUS_LABELS } from "@/lib/constants";
+import { EVENT_STATUS_ICS_TITLE_PREFIX, TICKET_STATUS_ICS_PREFIX, TICKET_STATUS_LABELS } from "@/lib/constants";
 
 const TIME_ZONE = "Asia/Tokyo";
 const DEFAULT_DURATION_HOURS = 2;
@@ -53,9 +53,14 @@ function toEventAttributes(event: Event): EventAttributes {
   const dateOnly = dateParts(event.eventDate);
   const hasStartTime = !!event.startTime;
 
-  const emoji = TICKET_STATUS_ICS_EMOJI[event.ticketStatus];
-  const statusPrefix = event.eventStatus ? EVENT_STATUS_ICS_TITLE_PREFIX[event.eventStatus] : "";
-  const title = [statusPrefix, emoji, event.title].filter(Boolean).join(" ");
+  // eventStatus supersedes ticketStatus for the prefix — once an event is
+  // postponed/cancelled/not-attended, the ticket status alone is no longer
+  // meaningful (e.g. a still-"未購入" event that got cancelled can no longer
+  // be purchased anyway).
+  const prefix = event.eventStatus
+    ? EVENT_STATUS_ICS_TITLE_PREFIX[event.eventStatus]
+    : TICKET_STATUS_ICS_PREFIX[event.ticketStatus];
+  const title = [prefix, event.title].filter(Boolean).join(" ");
 
   const base = {
     uid: `${event.id}@livelist`,

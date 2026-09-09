@@ -74,12 +74,20 @@ describe("buildIcsCalendar", () => {
     expect(ics).toContain("UID:b@livelist");
   });
 
-  it("prefixes the title with the ticket-status emoji when one exists", () => {
+  it("prefixes the title with the ticket-status marker when one exists", () => {
     const ics = unfold(buildIcsCalendar([makeEvent({ ticketStatus: "APPLIED", title: "Applied Show" })]));
-    expect(ics).toContain("SUMMARY:⏳ Applied Show");
+    expect(ics).toContain("SUMMARY:[申] Applied Show");
   });
 
-  it("omits the emoji prefix for PURCHASED (no emoji configured)", () => {
+  it.each([
+    ["NOT_PURCHASED", "[未]"],
+    ["LOST", "[落]"],
+  ] as const)("prefixes the title with %s's ticket-status marker %s", (ticketStatus, marker) => {
+    const ics = unfold(buildIcsCalendar([makeEvent({ ticketStatus, title: "Show" })]));
+    expect(ics).toContain(`SUMMARY:${marker} Show`);
+  });
+
+  it("omits the prefix for PURCHASED (no marker configured)", () => {
     const ics = unfold(buildIcsCalendar([makeEvent({ ticketStatus: "PURCHASED", title: "Purchased Show" })]));
     expect(ics).toContain("SUMMARY:Purchased Show");
   });
@@ -89,25 +97,23 @@ describe("buildIcsCalendar", () => {
     expect(withMemo).not.toContain("【メモ】");
   });
 
-  it("prefixes the title with [延期] when eventStatus is POSTPONED", () => {
+  it.each([
+    ["POSTPONED", "[延]"],
+    ["CANCELLED", "[止]"],
+    ["NOT_ATTENDED", "[不]"],
+  ] as const)("prefixes the title with %s's event-status marker %s", (eventStatus, marker) => {
     const ics = unfold(
-      buildIcsCalendar([makeEvent({ ticketStatus: "PURCHASED", eventStatus: "POSTPONED", title: "Show" })])
+      buildIcsCalendar([makeEvent({ ticketStatus: "PURCHASED", eventStatus, title: "Show" })])
     );
-    expect(ics).toContain("SUMMARY:[延期] Show");
+    expect(ics).toContain(`SUMMARY:${marker} Show`);
   });
 
-  it("prefixes the title with [中止] when eventStatus is CANCELLED", () => {
+  it("shows only the event-status marker, not the ticket-status one, when both could apply", () => {
+    // Still "未購入" but cancelled — the ticket can no longer be purchased anyway.
     const ics = unfold(
-      buildIcsCalendar([makeEvent({ ticketStatus: "PURCHASED", eventStatus: "CANCELLED", title: "Show" })])
+      buildIcsCalendar([makeEvent({ ticketStatus: "NOT_PURCHASED", eventStatus: "CANCELLED", title: "Show" })])
     );
-    expect(ics).toContain("SUMMARY:[中止] Show");
-  });
-
-  it("does not alter the title or description for NOT_ATTENDED", () => {
-    const ics = unfold(
-      buildIcsCalendar([makeEvent({ ticketStatus: "PURCHASED", eventStatus: "NOT_ATTENDED", title: "Show" })])
-    );
-    expect(ics).toContain("SUMMARY:Show");
-    expect(ics).not.toContain("不参加");
+    expect(ics).toContain("SUMMARY:[止] Show");
+    expect(ics).not.toContain("[未]");
   });
 });

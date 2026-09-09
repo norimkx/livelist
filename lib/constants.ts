@@ -28,11 +28,15 @@ export const TICKET_STATUS_CHART_COLOR_VAR: Record<TicketStatus, string> = {
   LOST: "var(--chart-series-4)",
 };
 
-export const TICKET_STATUS_ICS_EMOJI: Record<TicketStatus, string> = {
+// ics (external calendar) title prefix. PURCHASED gets no prefix; the others
+// flag the ticket status at a glance. Superseded by EVENT_STATUS_ICS_TITLE_PREFIX
+// when eventStatus is set (see lib/ics.ts) — once an event is postponed/
+// cancelled/not-attended, the ticket status is no longer meaningful.
+export const TICKET_STATUS_ICS_PREFIX: Record<TicketStatus, string> = {
   PURCHASED: "",
-  APPLIED: "⏳",
-  NOT_PURCHASED: "⚪️",
-  LOST: "❎️",
+  APPLIED: "[申]",
+  NOT_PURCHASED: "[未]",
+  LOST: "[落]",
 };
 
 // The two statuses that count as "still pending" — used both by the
@@ -67,13 +71,13 @@ export const EVENT_STATUS_BADGE_CLASS: Record<EventStatus, string> = {
   NOT_ATTENDED: "bg-slate-100 text-slate-500 dark:bg-slate-500/15 dark:text-slate-500",
 };
 
-// ics (external calendar) title prefix. NOT_ATTENDED is left blank — it's
-// primarily a record of a past event the user skipped, not something worth
-// flagging in an external calendar's title/notification.
+// ics (external calendar) title prefix. Takes priority over
+// TICKET_STATUS_ICS_PREFIX when set (see lib/ics.ts) — once an event has an
+// eventStatus, the ticket status alone no longer describes it meaningfully.
 export const EVENT_STATUS_ICS_TITLE_PREFIX: Record<EventStatus, string> = {
-  POSTPONED: "[延期]",
-  CANCELLED: "[中止]",
-  NOT_ATTENDED: "",
+  POSTPONED: "[延]",
+  CANCELLED: "[止]",
+  NOT_ATTENDED: "[不]",
 };
 
 export const LINK_LABEL_PRESETS = ["HP", "チケット", "物販", "タイムテーブル"] as const;
