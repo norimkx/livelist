@@ -138,6 +138,7 @@ export type EventListFilters = {
   month?: number;
   venue?: string;
   ticketStatus?: Prisma.EventWhereInput["ticketStatus"];
+  eventStatus?: Prisma.EventWhereInput["eventStatus"];
   sort?: "date-desc" | "date-asc";
 };
 
@@ -151,6 +152,12 @@ export async function listEvents(filters: EventListFilters = {}) {
 
   if (filters.ticketStatus) {
     where.ticketStatus = filters.ticketStatus;
+  }
+
+  // eventStatus: null is a meaningful filter value (not "unspecified"), unlike
+  // ticketStatus above, so this must check !== undefined rather than truthy.
+  if (filters.eventStatus !== undefined) {
+    where.eventStatus = filters.eventStatus;
   }
 
   if (filters.year) {

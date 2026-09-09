@@ -4,7 +4,8 @@ import { RecapPageClient } from "@/components/recap/recap-page-client";
 export const dynamic = "force-dynamic";
 
 export default async function RecapPage() {
-  const purchasedEvents = await listEvents({ ticketStatus: "PURCHASED", sort: "date-asc" });
+  // eventStatus: null (実績) — 延期/中止/不参加になったイベントは振り返りの対象外。
+  const purchasedEvents = await listEvents({ ticketStatus: "PURCHASED", eventStatus: null, sort: "date-asc" });
 
   return (
     <div className="space-y-6">

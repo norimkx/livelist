@@ -251,6 +251,15 @@ describe("listEvents", () => {
     });
   });
 
+  it("passes eventStatus: null through verbatim, distinct from omitting it", async () => {
+    mockPrisma.event.findMany.mockResolvedValueOnce([] as never);
+    await listEvents({ ticketStatus: "PURCHASED", eventStatus: null });
+    expect(mockPrisma.event.findMany).toHaveBeenCalledWith({
+      where: { userId: "user-1", ticketStatus: "PURCHASED", eventStatus: null },
+      orderBy: { eventDate: "desc" },
+    });
+  });
+
   it("sorts date-asc only when explicitly requested", async () => {
     mockPrisma.event.findMany.mockResolvedValueOnce([] as never);
     await listEvents({ sort: "date-asc" });

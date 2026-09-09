@@ -54,8 +54,9 @@ function nextYearMonth({ year, month }: YearMonth): YearMonth {
 
 /**
  * Builds zero-seeded monthly buckets for [range.from, range.to] inclusive,
- * then counts `events` (assumed pre-filtered by the caller, e.g. to
- * PURCHASED) whose eventDate falls within that half-open UTC interval.
+ * then counts `events` (assumed pre-filtered by the caller to actuals, i.e.
+ * ticketStatus PURCHASED and eventStatus null — see app/recap/page.tsx)
+ * whose eventDate falls within that half-open UTC interval.
  */
 export function buildMonthlyCounts(
   events: Pick<Event, "eventDate">[],
