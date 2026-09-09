@@ -80,6 +80,13 @@ export const EVENT_STATUS_ICS_TITLE_PREFIX: Record<EventStatus, string> = {
   NOT_ATTENDED: "[不]",
 };
 
+// The statuses that mean an event won't happen as originally scheduled —
+// used both by the dashboard "upcoming" KPIs (app/actions/stats.ts) and the
+// events-page filter (lib/event-filters.ts), which must stay in agreement.
+// NOT_ATTENDED is deliberately excluded: the event still happened, the user
+// just didn't go, so it still counts as a real (past or future) plan.
+export const CANCELLED_EVENT_STATUSES: EventStatus[] = ["POSTPONED", "CANCELLED"];
+
 export const LINK_LABEL_PRESETS = ["HP", "チケット", "物販", "タイムテーブル"] as const;
 
 export function googleMapsUrl(venue: string): string {

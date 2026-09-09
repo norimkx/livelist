@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 
 import {
+  CANCELLED_EVENT_STATUSES,
   EVENT_STATUS_LABELS,
   EVENT_STATUS_OPTIONS,
   googleMapsUrl,
@@ -46,5 +47,11 @@ describe("EVENT_STATUS_OPTIONS", () => {
       CANCELLED: "中止",
       NOT_ATTENDED: "不参加",
     });
+  });
+});
+
+describe("CANCELLED_EVENT_STATUSES", () => {
+  it("is exactly POSTPONED and CANCELLED (excludes NOT_ATTENDED)", () => {
+    expect(CANCELLED_EVENT_STATUSES).toEqual(["POSTPONED", "CANCELLED"]);
   });
 });

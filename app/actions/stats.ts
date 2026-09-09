@@ -1,6 +1,6 @@
 "use server";
 
-import type { Event, TicketStatus } from "@prisma/client";
+import type { Event, Prisma, TicketStatus } from "@prisma/client";
 
 import { prisma } from "@/lib/prisma";
 import { requireUserId } from "@/lib/session";
@@ -9,6 +9,14 @@ import { PENDING_TICKET_STATUSES, SETTLEABLE_TICKET_STATUSES, TICKET_STATUS_OPTI
 
 const UPCOMING_WINDOW_DAYS = 7;
 const UPCOMING_MIN_COUNT = 3;
+
+// "Still counts as a real plan" condition for the 予定系 KPIs below: eventStatus
+// is unset, or NOT_ATTENDED (the event still happens/happened). Written as an
+// explicit OR — not `notIn` — because Prisma's `notIn` on a nullable column
+// also excludes NULL rows (SQL three-valued logic), which would wrongly drop
+// ordinary (eventStatus === null) events. Equivalent to "not one of
+// CANCELLED_EVENT_STATUSES" (lib/constants.ts).
+const NOT_CANCELLED_OR: Prisma.EventWhereInput[] = [{ eventStatus: null }, { eventStatus: "NOT_ATTENDED" }];
 
 export type MonthlyStatusCounts = { month: string } & Record<TicketStatus, number>;
 export type YearlyMonthlyStatusCounts = { year: number; data: MonthlyStatusCounts[] };
@@ -58,17 +66,31 @@ export async function getDashboardStats(): Promise<DashboardStats> {
     upcomingEventsAll,
   ] = await Promise.all([
     prisma.event.count({
-      where: { userId, ticketStatus: "PURCHASED", eventDate: { lt: today } },
+      where: { userId, ticketStatus: "PURCHASED", eventDate: { lt: today }, eventStatus: null },
     }),
     prisma.event.count({
-      where: { userId, ticketStatus: "PURCHASED", eventDate: { gte: yearStart, lt: yearEnd } },
+      where: {
+        userId,
+        ticketStatus: "PURCHASED",
+        eventDate: { gte: yearStart, lt: yearEnd },
+        eventStatus: null,
+      },
     }),
     prisma.event.count({
-      where: { userId, ticketStatus: "PURCHASED", eventDate: { gte: today, lt: yearEnd } },
+      where: {
+        userId,
+        ticketStatus: "PURCHASED",
+        eventDate: { gte: today, lt: yearEnd },
+        OR: NOT_CANCELLED_OR,
+      },
     }),
-    prisma.event.count({ where: { userId, ticketStatus: { in: PENDING_TICKET_STATUSES } } }),
-    prisma.event.count({ where: { userId, eventDate: { gte: today } } }),
-    prisma.event.count({ where: { userId, ticketStatus: "PURCHASED", eventDate: { gte: today } } }),
+    prisma.event.count({
+      where: { userId, ticketStatus: { in: PENDING_TICKET_STATUSES }, OR: NOT_CANCELLED_OR },
+    }),
+    prisma.event.count({ where: { userId, eventDate: { gte: today }, OR: NOT_CANCELLED_OR } }),
+    prisma.event.count({
+      where: { userId, ticketStatus: "PURCHASED", eventDate: { gte: today }, OR: NOT_CANCELLED_OR },
+    }),
     prisma.event.findMany({
       where: { userId },
       select: {

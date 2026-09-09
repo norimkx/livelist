@@ -44,7 +44,7 @@ function mockFindManyCalls(allEvents: unknown[], upcomingEventsAll: unknown[]) {
 }
 
 describe("getDashboardStats — KPI/href invariants", () => {
-  it("counts yearCount over the whole calendar year, not just past events", async () => {
+  it("counts yearCount over the whole calendar year, not just past events, excluding non-normal eventStatus", async () => {
     mockCounts([0, 0, 0, 0, 0, 0]);
     mockFindManyCalls([], []);
 
@@ -57,18 +57,94 @@ describe("getDashboardStats — KPI/href invariants", () => {
         userId: "user-1",
         ticketStatus: "PURCHASED",
         eventDate: { gte: new Date(Date.UTC(2026, 0, 1)), lt: new Date(Date.UTC(2027, 0, 1)) },
+        eventStatus: null,
       },
     });
   });
 
-  it("counts pendingTicketCount using the shared PENDING_TICKET_STATUSES constant, scoped to the current user", async () => {
+  it("counts pendingTicketCount using the shared PENDING_TICKET_STATUSES constant, scoped to the current user, excluding cancelled/postponed", async () => {
     mockCounts([0, 0, 0, 0, 0, 0]);
     mockFindManyCalls([], []);
 
     await getDashboardStats();
 
     const pendingArgs = mockPrisma.event.count.mock.calls[3][0];
-    expect(pendingArgs).toEqual({ where: { userId: "user-1", ticketStatus: { in: PENDING_TICKET_STATUSES } } });
+    expect(pendingArgs).toEqual({
+      where: {
+        userId: "user-1",
+        ticketStatus: { in: PENDING_TICKET_STATUSES },
+        OR: [{ eventStatus: null }, { eventStatus: "NOT_ATTENDED" }],
+      },
+    });
+  });
+});
+
+describe("getDashboardStats — eventStatus exclusion in KPI queries", () => {
+  it("excludes any eventStatus (including NOT_ATTENDED) from pastPurchasedCount (実績)", async () => {
+    mockCounts([0, 0, 0, 0, 0, 0]);
+    mockFindManyCalls([], []);
+
+    await getDashboardStats();
+
+    const args = mockPrisma.event.count.mock.calls[0][0];
+    expect(args).toEqual({
+      where: {
+        userId: "user-1",
+        ticketStatus: "PURCHASED",
+        eventDate: { lt: new Date(Date.UTC(2026, 7, 14)) },
+        eventStatus: null,
+      },
+    });
+  });
+
+  it("excludes cancelled/postponed but keeps NOT_ATTENDED in yearUpcomingCount", async () => {
+    mockCounts([0, 0, 0, 0, 0, 0]);
+    mockFindManyCalls([], []);
+
+    await getDashboardStats();
+
+    const args = mockPrisma.event.count.mock.calls[2][0];
+    expect(args).toEqual({
+      where: {
+        userId: "user-1",
+        ticketStatus: "PURCHASED",
+        eventDate: { gte: new Date(Date.UTC(2026, 7, 14)), lt: new Date(Date.UTC(2027, 0, 1)) },
+        OR: [{ eventStatus: null }, { eventStatus: "NOT_ATTENDED" }],
+      },
+    });
+  });
+
+  it("excludes cancelled/postponed but keeps NOT_ATTENDED in upcomingCount", async () => {
+    mockCounts([0, 0, 0, 0, 0, 0]);
+    mockFindManyCalls([], []);
+
+    await getDashboardStats();
+
+    const args = mockPrisma.event.count.mock.calls[4][0];
+    expect(args).toEqual({
+      where: {
+        userId: "user-1",
+        eventDate: { gte: new Date(Date.UTC(2026, 7, 14)) },
+        OR: [{ eventStatus: null }, { eventStatus: "NOT_ATTENDED" }],
+      },
+    });
+  });
+
+  it("excludes cancelled/postponed but keeps NOT_ATTENDED in upcomingPurchasedCount", async () => {
+    mockCounts([0, 0, 0, 0, 0, 0]);
+    mockFindManyCalls([], []);
+
+    await getDashboardStats();
+
+    const args = mockPrisma.event.count.mock.calls[5][0];
+    expect(args).toEqual({
+      where: {
+        userId: "user-1",
+        ticketStatus: "PURCHASED",
+        eventDate: { gte: new Date(Date.UTC(2026, 7, 14)) },
+        OR: [{ eventStatus: null }, { eventStatus: "NOT_ATTENDED" }],
+      },
+    });
   });
 });
 

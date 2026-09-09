@@ -1,7 +1,16 @@
 import { describe, it, expect } from "vitest";
 import type { Event, TicketStatus } from "@prisma/client";
 
-import { ALL_VALUE, PENDING_STATUS, compareEvents, filterEvents, sortEvents, type EventFilterState } from "./event-filters";
+import {
+  ALL_VALUE,
+  NONE_EVENT_STATUS,
+  NOT_CANCELLED_EVENT_STATUS,
+  PENDING_STATUS,
+  compareEvents,
+  filterEvents,
+  sortEvents,
+  type EventFilterState,
+} from "./event-filters";
 
 let seq = 0;
 function makeEvent(overrides: Partial<Event> = {}): Event {
@@ -35,6 +44,7 @@ const baseFilters: EventFilterState = {
   month: ALL_VALUE,
   venue: ALL_VALUE,
   ticketStatus: ALL_VALUE,
+  eventStatus: ALL_VALUE,
   upcomingOnly: false,
 };
 
@@ -97,6 +107,42 @@ describe("filterEvents", () => {
     const events = [makeEvent({ ticketStatus: "PURCHASED" }), makeEvent({ ticketStatus: "LOST" })];
     const result = filterEvents(events, { ...baseFilters, ticketStatus: "LOST" });
     expect(result.map((e) => e.ticketStatus)).toEqual(["LOST"]);
+  });
+
+  it("ALL_VALUE passes every event status", () => {
+    const events = [makeEvent({ eventStatus: "CANCELLED" }), makeEvent({ eventStatus: null })];
+    expect(filterEvents(events, { ...baseFilters, eventStatus: ALL_VALUE })).toHaveLength(2);
+  });
+
+  it("NONE_EVENT_STATUS matches only events with no eventStatus set", () => {
+    const events = [
+      makeEvent({ eventStatus: null }),
+      makeEvent({ eventStatus: "POSTPONED" }),
+      makeEvent({ eventStatus: "CANCELLED" }),
+      makeEvent({ ticketStatus: "PURCHASED", eventStatus: "NOT_ATTENDED" }),
+    ];
+    const result = filterEvents(events, { ...baseFilters, eventStatus: NONE_EVENT_STATUS });
+    expect(result).toHaveLength(1);
+    expect(result[0].eventStatus).toBeNull();
+  });
+
+  it("NOT_CANCELLED_EVENT_STATUS excludes POSTPONED/CANCELLED but keeps null and NOT_ATTENDED", () => {
+    const events = [
+      makeEvent({ eventStatus: null }),
+      makeEvent({ eventStatus: "POSTPONED" }),
+      makeEvent({ eventStatus: "CANCELLED" }),
+      makeEvent({ ticketStatus: "PURCHASED", eventStatus: "NOT_ATTENDED" }),
+    ];
+    const result = filterEvents(events, { ...baseFilters, eventStatus: NOT_CANCELLED_EVENT_STATUS });
+    expect(result).toHaveLength(2);
+    expect(result.some((e) => e.eventStatus === null)).toBe(true);
+    expect(result.some((e) => e.eventStatus === "NOT_ATTENDED")).toBe(true);
+  });
+
+  it("matches a specific event status exactly", () => {
+    const events = [makeEvent({ eventStatus: "POSTPONED" }), makeEvent({ eventStatus: "CANCELLED" })];
+    const result = filterEvents(events, { ...baseFilters, eventStatus: "CANCELLED" });
+    expect(result.map((e) => e.eventStatus)).toEqual(["CANCELLED"]);
   });
 
   it("upcomingOnly drops events strictly before today and keeps events on today", () => {

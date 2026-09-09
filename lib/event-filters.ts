@@ -1,10 +1,12 @@
-import type { Event, TicketStatus } from "@prisma/client";
+import type { Event, EventStatus, TicketStatus } from "@prisma/client";
 
 import { toJstMidnightUtc } from "@/lib/format";
-import { PENDING_TICKET_STATUSES } from "@/lib/constants";
+import { CANCELLED_EVENT_STATUSES, PENDING_TICKET_STATUSES } from "@/lib/constants";
 
 export const ALL_VALUE = "__all__";
 export const PENDING_STATUS = "PENDING";
+export const NONE_EVENT_STATUS = "NONE"; // 通常開催のみ (eventStatus === null)
+export const NOT_CANCELLED_EVENT_STATUS = "NOT_CANCELLED"; // 中止・延期を除く (null または NOT_ATTENDED)
 
 export type SortOrder = "date-desc" | "date-asc";
 
@@ -14,6 +16,7 @@ export type EventFilterState = {
   month: string;
   venue: string;
   ticketStatus: string;
+  eventStatus: string;
   upcomingOnly: boolean;
 };
 
@@ -35,6 +38,13 @@ export function filterEvents(
     if (filters.ticketStatus === PENDING_STATUS) {
       if (!PENDING_TICKET_STATUSES.includes(e.ticketStatus)) return false;
     } else if (filters.ticketStatus !== ALL_VALUE && e.ticketStatus !== (filters.ticketStatus as TicketStatus)) {
+      return false;
+    }
+    if (filters.eventStatus === NONE_EVENT_STATUS) {
+      if (e.eventStatus !== null) return false;
+    } else if (filters.eventStatus === NOT_CANCELLED_EVENT_STATUS) {
+      if (e.eventStatus && CANCELLED_EVENT_STATUSES.includes(e.eventStatus)) return false;
+    } else if (filters.eventStatus !== ALL_VALUE && e.eventStatus !== (filters.eventStatus as EventStatus)) {
       return false;
     }
     if (filters.upcomingOnly && d < today) return false;
