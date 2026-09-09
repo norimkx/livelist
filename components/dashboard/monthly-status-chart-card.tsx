@@ -6,18 +6,8 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { MonthlyBarChart } from "@/components/dashboard/monthly-bar-chart";
-import type { MonthlyStatusCounts, YearlyMonthlyStatusCounts } from "@/app/actions/stats";
-import { TICKET_STATUS_OPTIONS } from "@/lib/constants";
-
-function emptyYearData(): MonthlyStatusCounts[] {
-  return Array.from({ length: 12 }, (_, i) => {
-    const base = { month: `${i + 1}月` } as MonthlyStatusCounts;
-    for (const { value } of TICKET_STATUS_OPTIONS) {
-      base[value] = 0;
-    }
-    return base;
-  });
-}
+import type { YearlyMonthlyStatusCounts } from "@/app/actions/stats";
+import { emptyMonthlyStatusCounts } from "@/lib/monthly-status";
 
 export function MonthlyStatusChartCard({
   dataByYear,
@@ -29,7 +19,9 @@ export function MonthlyStatusChartCard({
   const [year, setYear] = React.useState(initialYear);
 
   const data = React.useMemo(
-    () => dataByYear.find((y) => y.year === year)?.data ?? emptyYearData(),
+    () =>
+      dataByYear.find((y) => y.year === year)?.data ??
+      Array.from({ length: 12 }, (_, i) => emptyMonthlyStatusCounts(i + 1)),
     [dataByYear, year]
   );
 

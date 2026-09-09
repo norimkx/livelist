@@ -87,6 +87,29 @@ export const EVENT_STATUS_ICS_TITLE_PREFIX: Record<EventStatus, string> = {
 // just didn't go, so it still counts as a real (past or future) plan.
 export const CANCELLED_EVENT_STATUSES: EventStatus[] = ["POSTPONED", "CANCELLED"];
 
+// Chart-only color mapping (distinct from EVENT_STATUS_BADGE_CLASS, which is
+// Tailwind classes for UI badges) — continues the ticket-status chart
+// palette's series numbering (--chart-series-1〜4 are used by
+// TICKET_STATUS_CHART_COLOR_VAR, --chart-series-5〜7 are for eventStatus).
+export const EVENT_STATUS_CHART_COLOR_VAR: Record<EventStatus, string> = {
+  POSTPONED: "var(--chart-series-5)",
+  CANCELLED: "var(--chart-series-6)",
+  NOT_ATTENDED: "var(--chart-series-7)",
+};
+
+// Combined lookup for the monthly bar chart (components/dashboard/monthly-bar-chart.tsx),
+// where an event is bucketed by eventStatus when set, otherwise by ticketStatus —
+// so both axes' colors/labels need to be addressable through a single key type.
+export const CHART_STATUS_COLOR_VAR: Record<TicketStatus | EventStatus, string> = {
+  ...TICKET_STATUS_CHART_COLOR_VAR,
+  ...EVENT_STATUS_CHART_COLOR_VAR,
+};
+
+export const CHART_STATUS_LABEL: Record<TicketStatus | EventStatus, string> = {
+  ...TICKET_STATUS_LABELS,
+  ...EVENT_STATUS_LABELS,
+};
+
 export const LINK_LABEL_PRESETS = ["HP", "チケット", "物販", "タイムテーブル"] as const;
 
 export function googleMapsUrl(venue: string): string {

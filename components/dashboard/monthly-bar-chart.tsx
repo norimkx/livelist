@@ -1,6 +1,6 @@
 "use client";
 
-import type { TicketStatus } from "@prisma/client";
+import type { EventStatus, TicketStatus } from "@prisma/client";
 import {
   Bar,
   BarChart,
@@ -11,14 +11,26 @@ import {
   YAxis,
 } from "recharts";
 
-import { TICKET_STATUS_CHART_COLOR_VAR, TICKET_STATUS_OPTIONS } from "@/lib/constants";
+import {
+  CHART_STATUS_COLOR_VAR,
+  CHART_STATUS_LABEL,
+  EVENT_STATUS_OPTIONS,
+  TICKET_STATUS_OPTIONS,
+} from "@/lib/constants";
 import type { MonthlyStatusCounts } from "@/app/actions/stats";
 
 type MonthlyBarChartProps = {
   data: MonthlyStatusCounts[];
 };
 
-const STATUS_ORDER = TICKET_STATUS_OPTIONS.map((o) => o.value);
+// An event is bucketed by eventStatus when set, otherwise by ticketStatus
+// (see app/actions/stats.ts) — so the stacked bar draws both axes' segments
+// side by side within the same stack.
+type ChartStatus = TicketStatus | EventStatus;
+const STATUS_ORDER: ChartStatus[] = [
+  ...TICKET_STATUS_OPTIONS.map((o) => o.value),
+  ...EVENT_STATUS_OPTIONS.map((o) => o.value),
+];
 const LAST_STATUS = STATUS_ORDER[STATUS_ORDER.length - 1];
 
 function ChartTooltip({
@@ -46,15 +58,14 @@ function ChartTooltip({
       <p className="font-medium">{label}</p>
       <div className="mt-1 space-y-0.5">
         {rows.map((p) => {
-          const status = p.dataKey as TicketStatus;
-          const option = TICKET_STATUS_OPTIONS.find((o) => o.value === status);
+          const status = p.dataKey as ChartStatus;
           return (
             <p key={status} className="flex items-center gap-1.5">
               <span
                 className="inline-block h-2 w-2 rounded-sm"
-                style={{ backgroundColor: TICKET_STATUS_CHART_COLOR_VAR[status] }}
+                style={{ backgroundColor: CHART_STATUS_COLOR_VAR[status] }}
               />
-              <span className="text-muted-foreground">{option?.label ?? status}</span>
+              <span className="text-muted-foreground">{CHART_STATUS_LABEL[status] ?? status}</span>
               <span className="font-medium text-popover-foreground">{p.value}件</span>
             </p>
           );
@@ -91,7 +102,7 @@ export function MonthlyBarChart({ data }: MonthlyBarChartProps) {
               key={status}
               dataKey={status}
               stackId="status"
-              fill={TICKET_STATUS_CHART_COLOR_VAR[status]}
+              fill={CHART_STATUS_COLOR_VAR[status]}
               radius={status === LAST_STATUS ? [4, 4, 0, 0] : 0}
               maxBarSize={24}
             />
@@ -99,15 +110,28 @@ export function MonthlyBarChart({ data }: MonthlyBarChartProps) {
         </BarChart>
       </ResponsiveContainer>
       <div className="flex flex-wrap items-center gap-x-4 gap-y-1 px-1 text-xs text-muted-foreground">
-        {TICKET_STATUS_OPTIONS.map(({ value, label }) => (
-          <span key={value} className="flex items-center gap-1.5">
-            <span
-              className="inline-block h-2.5 w-2.5 rounded-sm"
-              style={{ backgroundColor: TICKET_STATUS_CHART_COLOR_VAR[value] }}
-            />
-            {label}
-          </span>
-        ))}
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+          {TICKET_STATUS_OPTIONS.map(({ value, label }) => (
+            <span key={value} className="flex items-center gap-1.5">
+              <span
+                className="inline-block h-2.5 w-2.5 rounded-sm"
+                style={{ backgroundColor: CHART_STATUS_COLOR_VAR[value] }}
+              />
+              {label}
+            </span>
+          ))}
+        </div>
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 sm:border-l sm:border-border sm:pl-4">
+          {EVENT_STATUS_OPTIONS.map(({ value, label }) => (
+            <span key={value} className="flex items-center gap-1.5">
+              <span
+                className="inline-block h-2.5 w-2.5 rounded-sm"
+                style={{ backgroundColor: CHART_STATUS_COLOR_VAR[value] }}
+              />
+              {label}
+            </span>
+          ))}
+        </div>
       </div>
     </div>
   );

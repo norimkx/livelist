@@ -191,7 +191,7 @@ describe("getDashboardStats — upcomingEvents window/fallback", () => {
 });
 
 describe("getDashboardStats — totals and monthly buckets", () => {
-  it("seeds all 12 months and all 4 ticket statuses at zero when there are no events", async () => {
+  it("seeds all 12 months and all 4 ticket statuses + 3 event statuses at zero when there are no events", async () => {
     mockCounts([0, 0, 0, 0, 0, 0]);
     mockFindManyCalls([], []);
 
@@ -208,6 +208,9 @@ describe("getDashboardStats — totals and monthly buckets", () => {
       expect(month.APPLIED).toBe(0);
       expect(month.NOT_PURCHASED).toBe(0);
       expect(month.LOST).toBe(0);
+      expect(month.POSTPONED).toBe(0);
+      expect(month.CANCELLED).toBe(0);
+      expect(month.NOT_ATTENDED).toBe(0);
     }
   });
 
@@ -234,6 +237,24 @@ describe("getDashboardStats — totals and monthly buckets", () => {
 
     const y2025Dec = stats.monthlyStatusCountsByYear.find((y) => y.year === 2025)!.data[11];
     expect(y2025Dec.PURCHASED).toBe(1);
+  });
+
+  it("buckets an event by eventStatus (not ticketStatus) when eventStatus is set, leaving null-eventStatus events on ticketStatus", async () => {
+    mockCounts([0, 0, 0, 0, 0, 0]);
+    const allEvents = [
+      { eventDate: new Date(Date.UTC(2026, 0, 10)), venue: "A", ticketStatus: "PURCHASED", eventStatus: "POSTPONED" },
+      { eventDate: new Date(Date.UTC(2026, 0, 15)), venue: "B", ticketStatus: "APPLIED", eventStatus: null },
+      { eventDate: new Date(Date.UTC(2026, 0, 20)), venue: "C", ticketStatus: "PURCHASED", eventStatus: "NOT_ATTENDED" },
+    ];
+    mockFindManyCalls(allEvents, []);
+
+    const stats = await getDashboardStats();
+
+    const jan = stats.monthlyStatusCountsByYear.find((y) => y.year === 2026)!.data[0];
+    expect(jan.POSTPONED).toBe(1);
+    expect(jan.PURCHASED).toBe(0); // eventStatus優先のためticketStatusには計上されない
+    expect(jan.APPLIED).toBe(1); // eventStatusがnullなので従来通りticketStatusに計上
+    expect(jan.NOT_ATTENDED).toBe(1);
   });
 });
 

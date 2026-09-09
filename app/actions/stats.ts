@@ -1,11 +1,14 @@
 "use server";
 
-import type { Event, Prisma, TicketStatus } from "@prisma/client";
+import type { Event, Prisma } from "@prisma/client";
 
 import { prisma } from "@/lib/prisma";
 import { requireUserId } from "@/lib/session";
 import { parseCompanions, toJstMidnightUtc, unsettledAmount } from "@/lib/format";
-import { PENDING_TICKET_STATUSES, SETTLEABLE_TICKET_STATUSES, TICKET_STATUS_OPTIONS } from "@/lib/constants";
+import { PENDING_TICKET_STATUSES, SETTLEABLE_TICKET_STATUSES } from "@/lib/constants";
+import { emptyMonthlyStatusCounts, type MonthlyStatusCounts } from "@/lib/monthly-status";
+
+export type { MonthlyStatusCounts } from "@/lib/monthly-status";
 
 const UPCOMING_WINDOW_DAYS = 7;
 const UPCOMING_MIN_COUNT = 3;
@@ -18,7 +21,6 @@ const UPCOMING_MIN_COUNT = 3;
 // CANCELLED_EVENT_STATUSES" (lib/constants.ts).
 const NOT_CANCELLED_OR: Prisma.EventWhereInput[] = [{ eventStatus: null }, { eventStatus: "NOT_ATTENDED" }];
 
-export type MonthlyStatusCounts = { month: string } & Record<TicketStatus, number>;
 export type YearlyMonthlyStatusCounts = { year: number; data: MonthlyStatusCounts[] };
 
 export type DashboardStats = {
@@ -35,14 +37,6 @@ export type DashboardStats = {
   monthlyStatusCountsByYear: YearlyMonthlyStatusCounts[];
   upcomingEvents: Event[];
 };
-
-function emptyMonthlyStatusCounts(month: number): MonthlyStatusCounts {
-  const base = { month: `${month}月` } as MonthlyStatusCounts;
-  for (const { value } of TICKET_STATUS_OPTIONS) {
-    base[value] = 0;
-  }
-  return base;
-}
 
 export async function getDashboardStats(): Promise<DashboardStats> {
   const userId = await requireUserId();
@@ -97,6 +91,7 @@ export async function getDashboardStats(): Promise<DashboardStats> {
         eventDate: true,
         venue: true,
         ticketStatus: true,
+        eventStatus: true,
         totalAmount: true,
         ticketCount: true,
         companions: true,
@@ -136,7 +131,11 @@ export async function getDashboardStats(): Promise<DashboardStats> {
   for (const e of allEvents) {
     const months = ensureYear(e.eventDate.getUTCFullYear());
     const bucket = months.get(e.eventDate.getUTCMonth() + 1)!;
-    bucket[e.ticketStatus] += 1;
+    if (e.eventStatus) {
+      bucket[e.eventStatus] += 1;
+    } else {
+      bucket[e.ticketStatus] += 1;
+    }
 
     if (SETTLEABLE_TICKET_STATUSES.includes(e.ticketStatus)) {
       unsettledTotal += unsettledAmount(e.totalAmount, e.ticketCount, parseCompanions(e.companions));
