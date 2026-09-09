@@ -58,8 +58,8 @@ export default async function DashboardPage() {
           value={stats.pendingTicketCount}
           unit="件"
           icon={Ticket}
-          href="/events?status=PENDING&eventStatus=NOT_CANCELLED&sort=asc"
-          tips="チケット状況が「未購入」または「申込中」で、開催状況が「延期」「中止」のいずれでもないイベント件数です。開催日は問わず、過去のイベントも含みます。"
+          href="/events?status=PENDING&eventStatus=NONE&sort=asc"
+          tips="チケット状況が「未購入」または「申込中」で、開催状況が設定されていない (延期・中止・不参加のいずれでもない) イベント件数です。開催日は問わず、過去のイベントも含みます。"
         />
         <KpiCard
           label="訪問ユニーク会場数"

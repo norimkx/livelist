@@ -62,7 +62,7 @@ describe("getDashboardStats — KPI/href invariants", () => {
     });
   });
 
-  it("counts pendingTicketCount using the shared PENDING_TICKET_STATUSES constant, scoped to the current user, excluding cancelled/postponed", async () => {
+  it("counts pendingTicketCount using the shared PENDING_TICKET_STATUSES constant, scoped to the current user, excluding any non-normal eventStatus (including NOT_ATTENDED)", async () => {
     mockCounts([0, 0, 0, 0, 0, 0]);
     mockFindManyCalls([], []);
 
@@ -73,7 +73,7 @@ describe("getDashboardStats — KPI/href invariants", () => {
       where: {
         userId: "user-1",
         ticketStatus: { in: PENDING_TICKET_STATUSES },
-        OR: [{ eventStatus: null }, { eventStatus: "NOT_ATTENDED" }],
+        eventStatus: null,
       },
     });
   });

@@ -78,8 +78,12 @@ export async function getDashboardStats(): Promise<DashboardStats> {
         OR: NOT_CANCELLED_OR,
       },
     }),
+    // Unlike the other "still counts as a real plan" KPIs below, NOT_ATTENDED
+    // is deliberately NOT kept here: once the user has decided not to go,
+    // there's no purchase action left pending, so it's excluded along with
+    // POSTPONED/CANCELLED (eventStatus must be unset entirely).
     prisma.event.count({
-      where: { userId, ticketStatus: { in: PENDING_TICKET_STATUSES }, OR: NOT_CANCELLED_OR },
+      where: { userId, ticketStatus: { in: PENDING_TICKET_STATUSES }, eventStatus: null },
     }),
     prisma.event.count({ where: { userId, eventDate: { gte: today }, OR: NOT_CANCELLED_OR } }),
     prisma.event.count({

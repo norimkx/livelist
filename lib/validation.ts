@@ -76,13 +76,6 @@ export const eventFormSchema = z
         message: "金額を入力した場合はチケット枚数も入力してください",
       });
     }
-    if (data.eventStatus === "NOT_ATTENDED" && data.ticketStatus !== "PURCHASED") {
-      ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        path: ["eventStatus"],
-        message: "「不参加」はチケット状況が購入済みの場合のみ選択できます",
-      });
-    }
   });
 
 export type EventFormInput = z.input<typeof eventFormSchema>;

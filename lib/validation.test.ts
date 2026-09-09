@@ -108,7 +108,7 @@ describe("eventFormSchema", () => {
       expect(parsed.success).toBe(false);
     });
 
-    it("accepts POSTPONED/CANCELLED regardless of ticketStatus", () => {
+    it("accepts POSTPONED/CANCELLED/NOT_ATTENDED regardless of ticketStatus", () => {
       const postponed = eventFormSchema.safeParse({
         ...baseInput,
         ticketStatus: "NOT_PURCHASED",
@@ -122,28 +122,13 @@ describe("eventFormSchema", () => {
         eventStatus: "CANCELLED",
       });
       expect(cancelled.success).toBe(true);
-    });
 
-    it("accepts NOT_ATTENDED when ticketStatus is PURCHASED", () => {
-      const parsed = eventFormSchema.safeParse({
-        ...baseInput,
-        ticketStatus: "PURCHASED",
-        eventStatus: "NOT_ATTENDED",
-      });
-      expect(parsed.success).toBe(true);
-    });
-
-    it("rejects NOT_ATTENDED when ticketStatus is not PURCHASED", () => {
-      const parsed = eventFormSchema.safeParse({
+      const notAttended = eventFormSchema.safeParse({
         ...baseInput,
         ticketStatus: "NOT_PURCHASED",
         eventStatus: "NOT_ATTENDED",
       });
-      expect(parsed.success).toBe(false);
-      if (parsed.success) return;
-      expect(parsed.error.flatten().fieldErrors.eventStatus?.[0]).toBe(
-        "「不参加」はチケット状況が購入済みの場合のみ選択できます"
-      );
+      expect(notAttended.success).toBe(true);
     });
   });
 

@@ -375,18 +375,7 @@ export function EventFormDialog({ open, onOpenChange, event, onSaved }: EventFor
             <Label>チケット状況</Label>
             <RadioGroup
               value={form.ticketStatus}
-              onValueChange={(v) =>
-                setForm((p) => ({
-                  ...p,
-                  ticketStatus: v as TicketStatus,
-                  // 「不参加」はチケット状況が購入済みの場合のみ有効なため、
-                  // 購入済み以外に変わったら選択を自動的にクリアする。
-                  eventStatus:
-                    v !== "PURCHASED" && p.eventStatus === "NOT_ATTENDED"
-                      ? EVENT_STATUS_NONE
-                      : p.eventStatus,
-                }))
-              }
+              onValueChange={(v) => setForm((p) => ({ ...p, ticketStatus: v as TicketStatus }))}
               className="flex flex-wrap gap-x-6 gap-y-2"
             >
               {TICKET_STATUS_OPTIONS.map((opt) => (
@@ -413,20 +402,14 @@ export function EventFormDialog({ open, onOpenChange, event, onSaved }: EventFor
                   開催
                 </Label>
               </div>
-              {EVENT_STATUS_OPTIONS.map((opt) => {
-                const disabled = opt.value === "NOT_ATTENDED" && form.ticketStatus !== "PURCHASED";
-                return (
-                  <div key={opt.value} className="flex items-center gap-2">
-                    <RadioGroupItem value={opt.value} id={`event-status-${opt.value}`} disabled={disabled} />
-                    <Label
-                      htmlFor={`event-status-${opt.value}`}
-                      className={`font-normal ${disabled ? "text-muted-foreground/50" : ""}`}
-                    >
-                      {opt.label}
-                    </Label>
-                  </div>
-                );
-              })}
+              {EVENT_STATUS_OPTIONS.map((opt) => (
+                <div key={opt.value} className="flex items-center gap-2">
+                  <RadioGroupItem value={opt.value} id={`event-status-${opt.value}`} />
+                  <Label htmlFor={`event-status-${opt.value}`} className="font-normal">
+                    {opt.label}
+                  </Label>
+                </div>
+              ))}
             </RadioGroup>
             {errors.eventStatus && <p className="text-xs text-red-600 dark:text-red-400">{errors.eventStatus}</p>}
           </div>
