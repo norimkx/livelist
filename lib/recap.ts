@@ -6,27 +6,22 @@ export type YearMonth = { year: number; month: number }; // month: 1-12
 export type RecapRange = { from: YearMonth; to: YearMonth };
 
 /**
- * Default range = the most recently completed calendar quarter (Jan-Mar /
- * Apr-Jun / Jul-Sep / Oct-Dec), relative to JST "today" — a recap always
- * looks backward, so the quarter containing today is never selected.
+ * Default range = a rolling 3-month window ending at the current month,
+ * relative to JST "today" (2 months ago through this month, inclusive).
  */
 export function getDefaultRecapRange(today: Date = toJstMidnightUtc(new Date())): RecapRange {
   const y = today.getUTCFullYear();
   const m = today.getUTCMonth() + 1;
-  const currentQuarterStartMonth = Math.floor((m - 1) / 3) * 3 + 1; // 1, 4, 7, 10
+  const to: YearMonth = { year: y, month: m };
 
-  let toYear = y;
-  let toMonth = currentQuarterStartMonth - 1;
-  if (toMonth === 0) {
-    toMonth = 12;
-    toYear = y - 1;
+  let fromMonth = m - 2;
+  let fromYear = y;
+  if (fromMonth <= 0) {
+    fromMonth += 12;
+    fromYear -= 1;
   }
 
-  const crossesYear = toMonth - 2 <= 0;
-  const fromMonth = crossesYear ? toMonth + 10 : toMonth - 2;
-  const fromYear = crossesYear ? toYear - 1 : toYear;
-
-  return { from: { year: fromYear, month: fromMonth }, to: { year: toYear, month: toMonth } };
+  return { from: { year: fromYear, month: fromMonth }, to };
 }
 
 /** Inclusive UTC month-start boundary for a {year, month}. */
