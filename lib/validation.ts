@@ -56,9 +56,12 @@ export const eventFormSchema = z
     endTime: optionalTime,
     isOvernightEnd: z.boolean().default(false),
     venue: z.string().trim().min(1, "会場を入力してください").max(200),
-    ticketStatus: z
-      .enum(["PURCHASED", "APPLIED", "NOT_PURCHASED", "LOST", "NOT_ATTENDED"])
-      .default("NOT_PURCHASED"),
+    ticketStatus: z.enum(["PURCHASED", "APPLIED", "NOT_PURCHASED", "LOST"]).default("NOT_PURCHASED"),
+    eventStatus: z
+      .enum(["POSTPONED", "CANCELLED", "NOT_ATTENDED"])
+      .optional()
+      .nullable()
+      .transform((v) => v ?? null),
     totalAmount: optionalPositiveInt,
     ticketCount: optionalPositiveInt,
     companions: z.array(companionSchema).max(50).default([]),
@@ -71,6 +74,13 @@ export const eventFormSchema = z
         code: z.ZodIssueCode.custom,
         path: ["ticketCount"],
         message: "金額を入力した場合はチケット枚数も入力してください",
+      });
+    }
+    if (data.eventStatus === "NOT_ATTENDED" && data.ticketStatus !== "PURCHASED") {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["eventStatus"],
+        message: "「不参加」はチケット状況が購入済みの場合のみ選択できます",
       });
     }
   });

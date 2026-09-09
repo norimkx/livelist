@@ -115,7 +115,7 @@ describe("getDashboardStats — upcomingEvents window/fallback", () => {
 });
 
 describe("getDashboardStats — totals and monthly buckets", () => {
-  it("seeds all 12 months and all 5 ticket statuses at zero when there are no events", async () => {
+  it("seeds all 12 months and all 4 ticket statuses at zero when there are no events", async () => {
     mockCounts([0, 0, 0, 0, 0, 0]);
     mockFindManyCalls([], []);
 
@@ -132,7 +132,6 @@ describe("getDashboardStats — totals and monthly buckets", () => {
       expect(month.APPLIED).toBe(0);
       expect(month.NOT_PURCHASED).toBe(0);
       expect(month.LOST).toBe(0);
-      expect(month.NOT_ATTENDED).toBe(0);
     }
   });
 
@@ -163,7 +162,7 @@ describe("getDashboardStats — totals and monthly buckets", () => {
 });
 
 describe("getDashboardStats — unsettledAmount", () => {
-  it("sums unsettled amounts only for PURCHASED/NOT_ATTENDED events", async () => {
+  it("sums unsettled amounts only for PURCHASED events (including 不参加)", async () => {
     mockCounts([0, 0, 0, 0, 0, 0]);
     const companions = [
       { id: "a", name: "A", reimbursed: true },
@@ -179,11 +178,12 @@ describe("getDashboardStats — unsettledAmount", () => {
         ticketCount: 3,
         companions,
       },
-      // Same shape but NOT_ATTENDED — still counted (money was spent).
+      // Same shape but eventStatus NOT_ATTENDED (不参加) — still counted (money was spent, ticketStatus stays PURCHASED).
       {
         eventDate: new Date(Date.UTC(2026, 0, 20)),
         venue: "B",
-        ticketStatus: "NOT_ATTENDED",
+        ticketStatus: "PURCHASED",
+        eventStatus: "NOT_ATTENDED",
         totalAmount: 9000,
         ticketCount: 3,
         companions,

@@ -74,7 +74,7 @@ export default async function DashboardPage() {
           unit="円"
           icon={JapaneseYen}
           href="/settlements"
-          tips="チケット状況が「購入済み」または「購入済み(不参加)」のイベントについて、連番者ごとのチケット代のうち、まだ精算済みにチェックされていない分を合計した金額です。"
+          tips="チケット状況が「購入済み」のイベントについて、連番者ごとのチケット代のうち、まだ精算済みにチェックされていない分を合計した金額です。"
         />
       </div>
 

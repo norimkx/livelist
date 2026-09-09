@@ -17,6 +17,7 @@ function makeEvent(overrides: Partial<Event> = {}): Event {
     isOvernightEnd: false,
     venue: "Zepp Tokyo",
     ticketStatus: "NOT_PURCHASED" as TicketStatus,
+    eventStatus: null,
     totalAmount: null,
     ticketCount: null,
     companions: [],
@@ -86,5 +87,27 @@ describe("buildIcsCalendar", () => {
   it("never includes memo in the description, even when set", () => {
     const withMemo = unfold(buildIcsCalendar([makeEvent({ memo: "楽しみ" })]));
     expect(withMemo).not.toContain("【メモ】");
+  });
+
+  it("prefixes the title with [延期] when eventStatus is POSTPONED", () => {
+    const ics = unfold(
+      buildIcsCalendar([makeEvent({ ticketStatus: "PURCHASED", eventStatus: "POSTPONED", title: "Show" })])
+    );
+    expect(ics).toContain("SUMMARY:[延期] Show");
+  });
+
+  it("prefixes the title with [中止] when eventStatus is CANCELLED", () => {
+    const ics = unfold(
+      buildIcsCalendar([makeEvent({ ticketStatus: "PURCHASED", eventStatus: "CANCELLED", title: "Show" })])
+    );
+    expect(ics).toContain("SUMMARY:[中止] Show");
+  });
+
+  it("does not alter the title or description for NOT_ATTENDED", () => {
+    const ics = unfold(
+      buildIcsCalendar([makeEvent({ ticketStatus: "PURCHASED", eventStatus: "NOT_ATTENDED", title: "Show" })])
+    );
+    expect(ics).toContain("SUMMARY:Show");
+    expect(ics).not.toContain("不参加");
   });
 });

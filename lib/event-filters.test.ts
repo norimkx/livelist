@@ -17,6 +17,7 @@ function makeEvent(overrides: Partial<Event> = {}): Event {
     isOvernightEnd: false,
     venue: "Zepp Tokyo",
     ticketStatus: "NOT_PURCHASED" as TicketStatus,
+    eventStatus: null,
     totalAmount: null,
     ticketCount: null,
     companions: [],

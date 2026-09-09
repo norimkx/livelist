@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import type { Event, TicketStatus } from "@prisma/client";
+import type { Event, EventStatus, TicketStatus } from "@prisma/client";
 
 import {
   Dialog,
@@ -22,7 +22,7 @@ import { CollapsibleSection } from "@/components/ui/collapsible-section";
 import { CompanionListField } from "@/components/events/companion-list-field";
 import { LinkListField } from "@/components/events/link-list-field";
 import { parseLinks, type LinkItem } from "@/lib/links";
-import { TICKET_STATUS_OPTIONS } from "@/lib/constants";
+import { EVENT_STATUS_OPTIONS, TICKET_STATUS_OPTIONS } from "@/lib/constants";
 import { isValidTime, defaultEndTime, isOvernight } from "@/lib/time";
 import {
   formatYen,
@@ -41,6 +41,10 @@ import { Loader2, Minus, Plus } from "lucide-react";
 // within this bound (50 companions + the ticket holder).
 const MAX_TICKET_COUNT = 51;
 
+// Sentinel for the "開催状況" radio group's unset state (DB value: null).
+const EVENT_STATUS_NONE = "NONE" as const;
+type EventStatusFormValue = EventStatus | typeof EVENT_STATUS_NONE;
+
 type EventFormDialogProps = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -57,6 +61,7 @@ type FormState = {
   isOvernightEnd: boolean;
   venue: string;
   ticketStatus: TicketStatus;
+  eventStatus: EventStatusFormValue;
   totalAmount: string;
   ticketCount: string;
   companions: Companion[];
@@ -74,6 +79,7 @@ function emptyForm(): FormState {
     isOvernightEnd: false,
     venue: "",
     ticketStatus: "NOT_PURCHASED",
+    eventStatus: EVENT_STATUS_NONE,
     totalAmount: "",
     ticketCount: "",
     companions: [],
@@ -92,6 +98,7 @@ function fromEvent(event: Event): FormState {
     isOvernightEnd: event.isOvernightEnd,
     venue: event.venue,
     ticketStatus: event.ticketStatus,
+    eventStatus: event.eventStatus ?? EVENT_STATUS_NONE,
     totalAmount: event.totalAmount != null ? String(event.totalAmount) : "",
     ticketCount: event.ticketCount != null ? String(event.ticketCount) : "",
     companions: parseCompanions(event.companions),
@@ -223,6 +230,7 @@ export function EventFormDialog({ open, onOpenChange, event, onSaved }: EventFor
       isOvernightEnd: form.isOvernightEnd,
       venue: form.venue,
       ticketStatus: form.ticketStatus,
+      eventStatus: form.eventStatus === EVENT_STATUS_NONE ? null : form.eventStatus,
       totalAmount: form.totalAmount === "" ? null : Number(form.totalAmount),
       ticketCount: form.ticketCount === "" ? null : Number(form.ticketCount),
       companions: form.companions,
@@ -367,7 +375,18 @@ export function EventFormDialog({ open, onOpenChange, event, onSaved }: EventFor
             <Label>チケット状況</Label>
             <RadioGroup
               value={form.ticketStatus}
-              onValueChange={(v) => setForm((p) => ({ ...p, ticketStatus: v as TicketStatus }))}
+              onValueChange={(v) =>
+                setForm((p) => ({
+                  ...p,
+                  ticketStatus: v as TicketStatus,
+                  // 「不参加」はチケット状況が購入済みの場合のみ有効なため、
+                  // 購入済み以外に変わったら選択を自動的にクリアする。
+                  eventStatus:
+                    v !== "PURCHASED" && p.eventStatus === "NOT_ATTENDED"
+                      ? EVENT_STATUS_NONE
+                      : p.eventStatus,
+                }))
+              }
               className="flex flex-wrap gap-x-6 gap-y-2"
             >
               {TICKET_STATUS_OPTIONS.map((opt) => (
@@ -379,6 +398,37 @@ export function EventFormDialog({ open, onOpenChange, event, onSaved }: EventFor
                 </div>
               ))}
             </RadioGroup>
+          </div>
+
+          <div className="space-y-1.5">
+            <Label>開催状況</Label>
+            <RadioGroup
+              value={form.eventStatus}
+              onValueChange={(v) => setForm((p) => ({ ...p, eventStatus: v as EventStatusFormValue }))}
+              className="flex flex-wrap gap-x-6 gap-y-2"
+            >
+              <div className="flex items-center gap-2">
+                <RadioGroupItem value={EVENT_STATUS_NONE} id="event-status-none" />
+                <Label htmlFor="event-status-none" className="font-normal">
+                  開催
+                </Label>
+              </div>
+              {EVENT_STATUS_OPTIONS.map((opt) => {
+                const disabled = opt.value === "NOT_ATTENDED" && form.ticketStatus !== "PURCHASED";
+                return (
+                  <div key={opt.value} className="flex items-center gap-2">
+                    <RadioGroupItem value={opt.value} id={`event-status-${opt.value}`} disabled={disabled} />
+                    <Label
+                      htmlFor={`event-status-${opt.value}`}
+                      className={`font-normal ${disabled ? "text-muted-foreground/50" : ""}`}
+                    >
+                      {opt.label}
+                    </Label>
+                  </div>
+                );
+              })}
+            </RadioGroup>
+            {errors.eventStatus && <p className="text-xs text-red-600 dark:text-red-400">{errors.eventStatus}</p>}
           </div>
 
           <CollapsibleSection title="詳細情報" open={detailsOpen} onOpenChange={setDetailsOpen}>

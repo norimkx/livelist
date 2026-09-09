@@ -63,6 +63,7 @@ describe("createEvent", () => {
         isOvernightEnd: false,
         venue: "Zepp Tokyo",
         ticketStatus: "NOT_PURCHASED",
+        eventStatus: null,
         totalAmount: null,
         ticketCount: null,
         companions: [],

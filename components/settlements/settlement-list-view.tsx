@@ -1,6 +1,8 @@
 "use client";
 
+import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
+import { EVENT_STATUS_BADGE_CLASS, EVENT_STATUS_LABELS } from "@/lib/constants";
 import { formatEventDateOnly, formatYen } from "@/lib/format";
 import type { SettlementRow } from "@/lib/settlements";
 import { useToggleSettlement } from "@/components/settlements/use-toggle-settlement";
@@ -18,8 +20,16 @@ export function SettlementListView({ rows }: { rows: SettlementRow[] }) {
             <div className="w-28 shrink-0 whitespace-nowrap text-left text-sm text-muted-foreground">
               {formatEventDateOnly(row)}
             </div>
-            <div className="min-w-0 flex-1">
+            <div className="flex min-w-0 flex-1 items-center justify-between gap-2">
               <p className="truncate text-sm font-medium">{row.title}</p>
+              {row.eventStatus && (
+                <Badge
+                  className={`shrink-0 whitespace-nowrap ${EVENT_STATUS_BADGE_CLASS[row.eventStatus]}`}
+                  variant="outline"
+                >
+                  {EVENT_STATUS_LABELS[row.eventStatus]}
+                </Badge>
+              )}
             </div>
             <div className="w-28 shrink-0 truncate text-sm text-muted-foreground">
               {companionDisplayName(row.companionName)}

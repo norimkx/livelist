@@ -2,7 +2,7 @@ import { createEvents, type DateArray, type EventAttributes } from "ics";
 import { fromZonedTime } from "date-fns-tz";
 import type { Event } from "@prisma/client";
 
-import { TICKET_STATUS_ICS_EMOJI, TICKET_STATUS_LABELS } from "@/lib/constants";
+import { EVENT_STATUS_ICS_TITLE_PREFIX, TICKET_STATUS_ICS_EMOJI, TICKET_STATUS_LABELS } from "@/lib/constants";
 
 const TIME_ZONE = "Asia/Tokyo";
 const DEFAULT_DURATION_HOURS = 2;
@@ -54,7 +54,8 @@ function toEventAttributes(event: Event): EventAttributes {
   const hasStartTime = !!event.startTime;
 
   const emoji = TICKET_STATUS_ICS_EMOJI[event.ticketStatus];
-  const title = emoji ? `${emoji} ${event.title}` : event.title;
+  const statusPrefix = event.eventStatus ? EVENT_STATUS_ICS_TITLE_PREFIX[event.eventStatus] : "";
+  const title = [statusPrefix, emoji, event.title].filter(Boolean).join(" ");
 
   const base = {
     uid: `${event.id}@livelist`,

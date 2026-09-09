@@ -95,6 +95,58 @@ describe("eventFormSchema", () => {
     });
   });
 
+  describe("eventStatus", () => {
+    it("defaults to null when omitted", () => {
+      const parsed = eventFormSchema.safeParse(baseInput);
+      expect(parsed.success).toBe(true);
+      if (!parsed.success) return;
+      expect(parsed.data.eventStatus).toBeNull();
+    });
+
+    it("rejects an unknown enum value", () => {
+      const parsed = eventFormSchema.safeParse({ ...baseInput, eventStatus: "FOO" });
+      expect(parsed.success).toBe(false);
+    });
+
+    it("accepts POSTPONED/CANCELLED regardless of ticketStatus", () => {
+      const postponed = eventFormSchema.safeParse({
+        ...baseInput,
+        ticketStatus: "NOT_PURCHASED",
+        eventStatus: "POSTPONED",
+      });
+      expect(postponed.success).toBe(true);
+
+      const cancelled = eventFormSchema.safeParse({
+        ...baseInput,
+        ticketStatus: "APPLIED",
+        eventStatus: "CANCELLED",
+      });
+      expect(cancelled.success).toBe(true);
+    });
+
+    it("accepts NOT_ATTENDED when ticketStatus is PURCHASED", () => {
+      const parsed = eventFormSchema.safeParse({
+        ...baseInput,
+        ticketStatus: "PURCHASED",
+        eventStatus: "NOT_ATTENDED",
+      });
+      expect(parsed.success).toBe(true);
+    });
+
+    it("rejects NOT_ATTENDED when ticketStatus is not PURCHASED", () => {
+      const parsed = eventFormSchema.safeParse({
+        ...baseInput,
+        ticketStatus: "NOT_PURCHASED",
+        eventStatus: "NOT_ATTENDED",
+      });
+      expect(parsed.success).toBe(false);
+      if (parsed.success) return;
+      expect(parsed.error.flatten().fieldErrors.eventStatus?.[0]).toBe(
+        "「不参加」はチケット状況が購入済みの場合のみ選択できます"
+      );
+    });
+  });
+
   describe("memo", () => {
     it("collapses empty/whitespace-only to null", () => {
       const parsed = eventFormSchema.safeParse({ ...baseInput, memo: "   " });
