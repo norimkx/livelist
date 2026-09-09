@@ -14,10 +14,12 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { TICKET_STATUS_OPTIONS } from "@/lib/constants";
+import { EVENT_STATUS_OPTIONS, TICKET_STATUS_OPTIONS } from "@/lib/constants";
 import { cn } from "@/lib/utils";
 import {
   ALL_VALUE as ALL,
+  NONE_EVENT_STATUS,
+  NOT_CANCELLED_EVENT_STATUS,
   PENDING_STATUS,
   filterEvents,
   sortEvents,
@@ -40,6 +42,7 @@ const VIEW_MODE_OPTIONS: { value: ViewMode; label: string; icon: typeof Calendar
 export type EventsInitialFilters = {
   year?: string;
   status?: string;
+  eventStatus?: string;
   upcoming?: boolean;
   sort?: SortOrder;
 };
@@ -57,6 +60,7 @@ export function EventsPageClient({
   const [month, setMonth] = React.useState<string>(ALL);
   const [venue, setVenue] = React.useState<string>(ALL);
   const [ticketStatus, setTicketStatus] = React.useState<string>(initialFilters?.status ?? ALL);
+  const [eventStatus, setEventStatus] = React.useState<string>(initialFilters?.eventStatus ?? ALL);
   const [upcomingOnly, setUpcomingOnly] = React.useState(initialFilters?.upcoming ?? false);
   const [sort, setSort] = React.useState<SortOrder>(initialFilters?.sort ?? "date-desc");
   const [viewMode, setViewMode] = React.useState<ViewMode>("list");
@@ -89,10 +93,10 @@ export function EventsPageClient({
 
   const filtered = React.useMemo(() => {
     return sortEvents(
-      filterEvents(initialEvents, { query, year, month, venue, ticketStatus, upcomingOnly }),
+      filterEvents(initialEvents, { query, year, month, venue, ticketStatus, eventStatus, upcomingOnly }),
       sort
     );
-  }, [initialEvents, query, year, month, venue, ticketStatus, upcomingOnly, sort]);
+  }, [initialEvents, query, year, month, venue, ticketStatus, eventStatus, upcomingOnly, sort]);
 
   function openCreate() {
     setEditing(null);
@@ -173,6 +177,22 @@ export function EventsPageClient({
             <SelectItem value={ALL}>すべての状況</SelectItem>
             <SelectItem value={PENDING_STATUS}>未購入・申込中</SelectItem>
             {TICKET_STATUS_OPTIONS.map((opt) => (
+              <SelectItem key={opt.value} value={opt.value}>
+                {opt.label}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+
+        <Select value={eventStatus} onValueChange={setEventStatus}>
+          <SelectTrigger className="w-[160px]">
+            <SelectValue placeholder="開催状況" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value={ALL}>すべての開催状況</SelectItem>
+            <SelectItem value={NOT_CANCELLED_EVENT_STATUS}>中止・延期を除く</SelectItem>
+            <SelectItem value={NONE_EVENT_STATUS}>通常開催のみ</SelectItem>
+            {EVENT_STATUS_OPTIONS.map((opt) => (
               <SelectItem key={opt.value} value={opt.value}>
                 {opt.label}
               </SelectItem>

@@ -44,7 +44,7 @@ function mockFindManyCalls(allEvents: unknown[], upcomingEventsAll: unknown[]) {
 }
 
 describe("getDashboardStats — KPI/href invariants", () => {
-  it("counts yearCount over the whole calendar year, not just past events", async () => {
+  it("counts yearCount over the whole calendar year, not just past events, excluding non-normal eventStatus", async () => {
     mockCounts([0, 0, 0, 0, 0, 0]);
     mockFindManyCalls([], []);
 
@@ -57,18 +57,94 @@ describe("getDashboardStats — KPI/href invariants", () => {
         userId: "user-1",
         ticketStatus: "PURCHASED",
         eventDate: { gte: new Date(Date.UTC(2026, 0, 1)), lt: new Date(Date.UTC(2027, 0, 1)) },
+        eventStatus: null,
       },
     });
   });
 
-  it("counts pendingTicketCount using the shared PENDING_TICKET_STATUSES constant, scoped to the current user", async () => {
+  it("counts pendingTicketCount using the shared PENDING_TICKET_STATUSES constant, scoped to the current user, excluding any non-normal eventStatus (including NOT_ATTENDED)", async () => {
     mockCounts([0, 0, 0, 0, 0, 0]);
     mockFindManyCalls([], []);
 
     await getDashboardStats();
 
     const pendingArgs = mockPrisma.event.count.mock.calls[3][0];
-    expect(pendingArgs).toEqual({ where: { userId: "user-1", ticketStatus: { in: PENDING_TICKET_STATUSES } } });
+    expect(pendingArgs).toEqual({
+      where: {
+        userId: "user-1",
+        ticketStatus: { in: PENDING_TICKET_STATUSES },
+        eventStatus: null,
+      },
+    });
+  });
+});
+
+describe("getDashboardStats — eventStatus exclusion in KPI queries", () => {
+  it("excludes any eventStatus (including NOT_ATTENDED) from pastPurchasedCount (実績)", async () => {
+    mockCounts([0, 0, 0, 0, 0, 0]);
+    mockFindManyCalls([], []);
+
+    await getDashboardStats();
+
+    const args = mockPrisma.event.count.mock.calls[0][0];
+    expect(args).toEqual({
+      where: {
+        userId: "user-1",
+        ticketStatus: "PURCHASED",
+        eventDate: { lt: new Date(Date.UTC(2026, 7, 14)) },
+        eventStatus: null,
+      },
+    });
+  });
+
+  it("excludes cancelled/postponed but keeps NOT_ATTENDED in yearUpcomingCount", async () => {
+    mockCounts([0, 0, 0, 0, 0, 0]);
+    mockFindManyCalls([], []);
+
+    await getDashboardStats();
+
+    const args = mockPrisma.event.count.mock.calls[2][0];
+    expect(args).toEqual({
+      where: {
+        userId: "user-1",
+        ticketStatus: "PURCHASED",
+        eventDate: { gte: new Date(Date.UTC(2026, 7, 14)), lt: new Date(Date.UTC(2027, 0, 1)) },
+        OR: [{ eventStatus: null }, { eventStatus: "NOT_ATTENDED" }],
+      },
+    });
+  });
+
+  it("excludes cancelled/postponed but keeps NOT_ATTENDED in upcomingCount", async () => {
+    mockCounts([0, 0, 0, 0, 0, 0]);
+    mockFindManyCalls([], []);
+
+    await getDashboardStats();
+
+    const args = mockPrisma.event.count.mock.calls[4][0];
+    expect(args).toEqual({
+      where: {
+        userId: "user-1",
+        eventDate: { gte: new Date(Date.UTC(2026, 7, 14)) },
+        OR: [{ eventStatus: null }, { eventStatus: "NOT_ATTENDED" }],
+      },
+    });
+  });
+
+  it("excludes cancelled/postponed but keeps NOT_ATTENDED in upcomingPurchasedCount", async () => {
+    mockCounts([0, 0, 0, 0, 0, 0]);
+    mockFindManyCalls([], []);
+
+    await getDashboardStats();
+
+    const args = mockPrisma.event.count.mock.calls[5][0];
+    expect(args).toEqual({
+      where: {
+        userId: "user-1",
+        ticketStatus: "PURCHASED",
+        eventDate: { gte: new Date(Date.UTC(2026, 7, 14)) },
+        OR: [{ eventStatus: null }, { eventStatus: "NOT_ATTENDED" }],
+      },
+    });
   });
 });
 
@@ -115,7 +191,7 @@ describe("getDashboardStats — upcomingEvents window/fallback", () => {
 });
 
 describe("getDashboardStats — totals and monthly buckets", () => {
-  it("seeds all 12 months and all 5 ticket statuses at zero when there are no events", async () => {
+  it("seeds all 12 months and all 4 ticket statuses + 3 event statuses at zero when there are no events", async () => {
     mockCounts([0, 0, 0, 0, 0, 0]);
     mockFindManyCalls([], []);
 
@@ -132,6 +208,8 @@ describe("getDashboardStats — totals and monthly buckets", () => {
       expect(month.APPLIED).toBe(0);
       expect(month.NOT_PURCHASED).toBe(0);
       expect(month.LOST).toBe(0);
+      expect(month.POSTPONED).toBe(0);
+      expect(month.CANCELLED).toBe(0);
       expect(month.NOT_ATTENDED).toBe(0);
     }
   });
@@ -160,10 +238,28 @@ describe("getDashboardStats — totals and monthly buckets", () => {
     const y2025Dec = stats.monthlyStatusCountsByYear.find((y) => y.year === 2025)!.data[11];
     expect(y2025Dec.PURCHASED).toBe(1);
   });
+
+  it("buckets an event by eventStatus (not ticketStatus) when eventStatus is set, leaving null-eventStatus events on ticketStatus", async () => {
+    mockCounts([0, 0, 0, 0, 0, 0]);
+    const allEvents = [
+      { eventDate: new Date(Date.UTC(2026, 0, 10)), venue: "A", ticketStatus: "PURCHASED", eventStatus: "POSTPONED" },
+      { eventDate: new Date(Date.UTC(2026, 0, 15)), venue: "B", ticketStatus: "APPLIED", eventStatus: null },
+      { eventDate: new Date(Date.UTC(2026, 0, 20)), venue: "C", ticketStatus: "PURCHASED", eventStatus: "NOT_ATTENDED" },
+    ];
+    mockFindManyCalls(allEvents, []);
+
+    const stats = await getDashboardStats();
+
+    const jan = stats.monthlyStatusCountsByYear.find((y) => y.year === 2026)!.data[0];
+    expect(jan.POSTPONED).toBe(1);
+    expect(jan.PURCHASED).toBe(0); // eventStatus優先のためticketStatusには計上されない
+    expect(jan.APPLIED).toBe(1); // eventStatusがnullなので従来通りticketStatusに計上
+    expect(jan.NOT_ATTENDED).toBe(1);
+  });
 });
 
 describe("getDashboardStats — unsettledAmount", () => {
-  it("sums unsettled amounts only for PURCHASED/NOT_ATTENDED events", async () => {
+  it("sums unsettled amounts only for PURCHASED events (including 不参加)", async () => {
     mockCounts([0, 0, 0, 0, 0, 0]);
     const companions = [
       { id: "a", name: "A", reimbursed: true },
@@ -179,11 +275,12 @@ describe("getDashboardStats — unsettledAmount", () => {
         ticketCount: 3,
         companions,
       },
-      // Same shape but NOT_ATTENDED — still counted (money was spent).
+      // Same shape but eventStatus NOT_ATTENDED (不参加) — still counted (money was spent, ticketStatus stays PURCHASED).
       {
         eventDate: new Date(Date.UTC(2026, 0, 20)),
         venue: "B",
-        ticketStatus: "NOT_ATTENDED",
+        ticketStatus: "PURCHASED",
+        eventStatus: "NOT_ATTENDED",
         totalAmount: 9000,
         ticketCount: 3,
         companions,

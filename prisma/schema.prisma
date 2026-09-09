@@ -12,6 +12,11 @@ enum TicketStatus {
   APPLIED
   NOT_PURCHASED
   LOST
+}
+
+enum EventStatus {
+  POSTPONED
+  CANCELLED
   NOT_ATTENDED
 }
 
@@ -101,6 +106,7 @@ model Event {
   isOvernightEnd Boolean      @default(false)
   venue          String
   ticketStatus   TicketStatus @default(NOT_PURCHASED)
+  eventStatus    EventStatus?
   totalAmount    Int?
   ticketCount    Int?
   companions     Json?

@@ -33,33 +33,33 @@ export default async function DashboardPage() {
           icon={PartyPopper}
           href="/events"
           note={`(うち実績${stats.pastPurchasedCount}件)`}
-          tips="チケット状況・開催日を問わず、登録されている全イベントの件数です。内訳の「実績」は、チケット状況が「購入済み」かつ開催日が本日 (JST) より前のイベント件数です。"
+          tips="チケット状況・開催日を問わず、登録されている全イベントの件数です。内訳の「実績」は、チケット状況が「購入済み」かつ開催日が本日 (JST) より前で、かつ開催状況が設定されていない (延期・中止・不参加のいずれでもない) イベント件数です。"
         />
         <KpiCard
           label={`${currentYear}年の参加数`}
           value={stats.yearCount}
           unit="件"
           icon={CalendarCheck}
-          href={`/events?year=${currentYear}&status=PURCHASED&sort=asc`}
+          href={`/events?year=${currentYear}&status=PURCHASED&eventStatus=NONE&sort=asc`}
           note={`(うち予定${stats.yearUpcomingCount}件)`}
-          tips={`チケット状況が「購入済み」で、開催日が${currentYear}年 (1/1〜12/31, JST) に含まれるイベント件数です。内訳の「予定」は、そのうち開催日が本日 (JST) 以降のイベント件数です。`}
+          tips={`チケット状況が「購入済み」で、開催日が${currentYear}年 (1/1〜12/31, JST) に含まれ、かつ開催状況が設定されていない (延期・中止・不参加のいずれでもない) イベント件数です。内訳の「予定」は、そのうち開催日が本日 (JST) 以降で、開催状況が「延期」「中止」のいずれでもないイベント件数です (「不参加」が設定されたイベントは含みます)。`}
         />
         <KpiCard
           label="予定数"
           value={stats.upcomingCount}
           unit="件"
           icon={CalendarClock}
-          href="/events?period=upcoming&sort=asc"
+          href="/events?period=upcoming&eventStatus=NOT_CANCELLED&sort=asc"
           note={`(うち購入済み${stats.upcomingPurchasedCount}件)`}
-          tips="開催日が本日 (JST) 以降のイベント件数です (チケット状況は問いません)。内訳の「購入済み」は、そのうちチケット状況が「購入済み」のイベント件数です。"
+          tips="開催日が本日 (JST) 以降で、開催状況が「延期」「中止」のいずれでもないイベント件数です (チケット状況は問いません。「不参加」が設定されたイベントは含みます)。内訳の「購入済み」は、そのうちチケット状況が「購入済み」のイベント件数です。"
         />
         <KpiCard
           label="未購入・申込中"
           value={stats.pendingTicketCount}
           unit="件"
           icon={Ticket}
-          href="/events?status=PENDING&sort=asc"
-          tips="チケット状況が「未購入」または「申込中」のイベント件数です。開催日は問わず、過去のイベントも含みます。"
+          href="/events?status=PENDING&eventStatus=NONE&sort=asc"
+          tips="チケット状況が「未購入」または「申込中」で、開催状況が設定されていない (延期・中止・不参加のいずれでもない) イベント件数です。開催日は問わず、過去のイベントも含みます。"
         />
         <KpiCard
           label="訪問ユニーク会場数"
@@ -74,7 +74,7 @@ export default async function DashboardPage() {
           unit="円"
           icon={JapaneseYen}
           href="/settlements"
-          tips="チケット状況が「購入済み」または「購入済み(不参加)」のイベントについて、連番者ごとのチケット代のうち、まだ精算済みにチェックされていない分を合計した金額です。"
+          tips="チケット状況が「購入済み」のイベントについて、連番者ごとのチケット代のうち、まだ精算済みにチェックされていない分を合計した金額です。"
         />
       </div>
 

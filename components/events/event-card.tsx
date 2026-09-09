@@ -6,7 +6,13 @@ import { ExternalLink, MapPin, Pencil, Trash2 } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { TICKET_STATUS_BADGE_CLASS, TICKET_STATUS_LABELS, googleMapsUrl } from "@/lib/constants";
+import {
+  EVENT_STATUS_BADGE_CLASS,
+  EVENT_STATUS_LABELS,
+  TICKET_STATUS_BADGE_CLASS,
+  TICKET_STATUS_LABELS,
+  googleMapsUrl,
+} from "@/lib/constants";
 import { cn } from "@/lib/utils";
 import { useDeleteEvent } from "@/components/events/use-delete-event";
 import { formatEventDate } from "@/lib/format";
@@ -25,12 +31,22 @@ export function EventCard({ event, onEdit }: { event: Event; onEdit: () => void 
             <p className="text-xs text-muted-foreground">{formatEventDate(event)}</p>
             <h3 className="font-semibold leading-snug">{event.title}</h3>
           </div>
-          <Badge
-            className={cn("shrink-0 whitespace-nowrap", TICKET_STATUS_BADGE_CLASS[event.ticketStatus])}
-            variant="outline"
-          >
-            {TICKET_STATUS_LABELS[event.ticketStatus]}
-          </Badge>
+          <div className="flex shrink-0 items-center gap-1">
+            {event.eventStatus && (
+              <Badge
+                className={cn("whitespace-nowrap", EVENT_STATUS_BADGE_CLASS[event.eventStatus])}
+                variant="outline"
+              >
+                {EVENT_STATUS_LABELS[event.eventStatus]}
+              </Badge>
+            )}
+            <Badge
+              className={cn("whitespace-nowrap", TICKET_STATUS_BADGE_CLASS[event.ticketStatus])}
+              variant="outline"
+            >
+              {TICKET_STATUS_LABELS[event.ticketStatus]}
+            </Badge>
+          </div>
         </div>
 
         <a

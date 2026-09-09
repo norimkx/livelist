@@ -63,6 +63,7 @@ describe("createEvent", () => {
         isOvernightEnd: false,
         venue: "Zepp Tokyo",
         ticketStatus: "NOT_PURCHASED",
+        eventStatus: null,
         totalAmount: null,
         ticketCount: null,
         companions: [],
@@ -246,6 +247,15 @@ describe("listEvents", () => {
     await listEvents({ venue: "Zepp", ticketStatus: "PURCHASED" });
     expect(mockPrisma.event.findMany).toHaveBeenCalledWith({
       where: { userId: "user-1", venue: "Zepp", ticketStatus: "PURCHASED" },
+      orderBy: { eventDate: "desc" },
+    });
+  });
+
+  it("passes eventStatus: null through verbatim, distinct from omitting it", async () => {
+    mockPrisma.event.findMany.mockResolvedValueOnce([] as never);
+    await listEvents({ ticketStatus: "PURCHASED", eventStatus: null });
+    expect(mockPrisma.event.findMany).toHaveBeenCalledWith({
+      where: { userId: "user-1", ticketStatus: "PURCHASED", eventStatus: null },
       orderBy: { eventDate: "desc" },
     });
   });

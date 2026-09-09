@@ -1,16 +1,26 @@
 "use server";
 
-import type { Event, TicketStatus } from "@prisma/client";
+import type { Event, Prisma } from "@prisma/client";
 
 import { prisma } from "@/lib/prisma";
 import { requireUserId } from "@/lib/session";
 import { parseCompanions, toJstMidnightUtc, unsettledAmount } from "@/lib/format";
-import { PENDING_TICKET_STATUSES, SETTLEABLE_TICKET_STATUSES, TICKET_STATUS_OPTIONS } from "@/lib/constants";
+import { PENDING_TICKET_STATUSES, SETTLEABLE_TICKET_STATUSES } from "@/lib/constants";
+import { emptyMonthlyStatusCounts, type MonthlyStatusCounts } from "@/lib/monthly-status";
+
+export type { MonthlyStatusCounts } from "@/lib/monthly-status";
 
 const UPCOMING_WINDOW_DAYS = 7;
 const UPCOMING_MIN_COUNT = 3;
 
-export type MonthlyStatusCounts = { month: string } & Record<TicketStatus, number>;
+// "Still counts as a real plan" condition for the 予定系 KPIs below: eventStatus
+// is unset, or NOT_ATTENDED (the event still happens/happened). Written as an
+// explicit OR — not `notIn` — because Prisma's `notIn` on a nullable column
+// also excludes NULL rows (SQL three-valued logic), which would wrongly drop
+// ordinary (eventStatus === null) events. Equivalent to "not one of
+// CANCELLED_EVENT_STATUSES" (lib/constants.ts).
+const NOT_CANCELLED_OR: Prisma.EventWhereInput[] = [{ eventStatus: null }, { eventStatus: "NOT_ATTENDED" }];
+
 export type YearlyMonthlyStatusCounts = { year: number; data: MonthlyStatusCounts[] };
 
 export type DashboardStats = {
@@ -27,14 +37,6 @@ export type DashboardStats = {
   monthlyStatusCountsByYear: YearlyMonthlyStatusCounts[];
   upcomingEvents: Event[];
 };
-
-function emptyMonthlyStatusCounts(month: number): MonthlyStatusCounts {
-  const base = { month: `${month}月` } as MonthlyStatusCounts;
-  for (const { value } of TICKET_STATUS_OPTIONS) {
-    base[value] = 0;
-  }
-  return base;
-}
 
 export async function getDashboardStats(): Promise<DashboardStats> {
   const userId = await requireUserId();
@@ -58,23 +60,42 @@ export async function getDashboardStats(): Promise<DashboardStats> {
     upcomingEventsAll,
   ] = await Promise.all([
     prisma.event.count({
-      where: { userId, ticketStatus: "PURCHASED", eventDate: { lt: today } },
+      where: { userId, ticketStatus: "PURCHASED", eventDate: { lt: today }, eventStatus: null },
     }),
     prisma.event.count({
-      where: { userId, ticketStatus: "PURCHASED", eventDate: { gte: yearStart, lt: yearEnd } },
+      where: {
+        userId,
+        ticketStatus: "PURCHASED",
+        eventDate: { gte: yearStart, lt: yearEnd },
+        eventStatus: null,
+      },
     }),
     prisma.event.count({
-      where: { userId, ticketStatus: "PURCHASED", eventDate: { gte: today, lt: yearEnd } },
+      where: {
+        userId,
+        ticketStatus: "PURCHASED",
+        eventDate: { gte: today, lt: yearEnd },
+        OR: NOT_CANCELLED_OR,
+      },
     }),
-    prisma.event.count({ where: { userId, ticketStatus: { in: PENDING_TICKET_STATUSES } } }),
-    prisma.event.count({ where: { userId, eventDate: { gte: today } } }),
-    prisma.event.count({ where: { userId, ticketStatus: "PURCHASED", eventDate: { gte: today } } }),
+    // Unlike the other "still counts as a real plan" KPIs below, NOT_ATTENDED
+    // is deliberately NOT kept here: once the user has decided not to go,
+    // there's no purchase action left pending, so it's excluded along with
+    // POSTPONED/CANCELLED (eventStatus must be unset entirely).
+    prisma.event.count({
+      where: { userId, ticketStatus: { in: PENDING_TICKET_STATUSES }, eventStatus: null },
+    }),
+    prisma.event.count({ where: { userId, eventDate: { gte: today }, OR: NOT_CANCELLED_OR } }),
+    prisma.event.count({
+      where: { userId, ticketStatus: "PURCHASED", eventDate: { gte: today }, OR: NOT_CANCELLED_OR },
+    }),
     prisma.event.findMany({
       where: { userId },
       select: {
         eventDate: true,
         venue: true,
         ticketStatus: true,
+        eventStatus: true,
         totalAmount: true,
         ticketCount: true,
         companions: true,
@@ -114,7 +135,11 @@ export async function getDashboardStats(): Promise<DashboardStats> {
   for (const e of allEvents) {
     const months = ensureYear(e.eventDate.getUTCFullYear());
     const bucket = months.get(e.eventDate.getUTCMonth() + 1)!;
-    bucket[e.ticketStatus] += 1;
+    if (e.eventStatus) {
+      bucket[e.eventStatus] += 1;
+    } else {
+      bucket[e.ticketStatus] += 1;
+    }
 
     if (SETTLEABLE_TICKET_STATUSES.includes(e.ticketStatus)) {
       unsettledTotal += unsettledAmount(e.totalAmount, e.ticketCount, parseCompanions(e.companions));

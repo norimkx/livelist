@@ -6,7 +6,7 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { TICKET_STATUS_BADGE_CLASS } from "@/lib/constants";
+import { EVENT_STATUS_LABELS, TICKET_STATUS_BADGE_CLASS } from "@/lib/constants";
 import { toJstMidnightUtc } from "@/lib/format";
 import { addMonths, buildMonthGrid, dateKey, type MonthCursor } from "@/lib/calendar-grid";
 
@@ -126,6 +126,7 @@ export function EventCalendarView({
                     {event.startTime && (
                       <span className="hidden tabular-nums sm:inline">{event.startTime} </span>
                     )}
+                    {event.eventStatus && `[${EVENT_STATUS_LABELS[event.eventStatus]}] `}
                     {event.title}
                   </button>
                 ))}

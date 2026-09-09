@@ -1,6 +1,13 @@
 import { describe, it, expect } from "vitest";
 
-import { googleMapsUrl, PENDING_TICKET_STATUSES, SETTLEABLE_TICKET_STATUSES } from "./constants";
+import {
+  CANCELLED_EVENT_STATUSES,
+  EVENT_STATUS_LABELS,
+  EVENT_STATUS_OPTIONS,
+  googleMapsUrl,
+  PENDING_TICKET_STATUSES,
+  SETTLEABLE_TICKET_STATUSES,
+} from "./constants";
 
 describe("googleMapsUrl", () => {
   it("builds a Google Maps search URL", () => {
@@ -23,7 +30,28 @@ describe("PENDING_TICKET_STATUSES", () => {
 });
 
 describe("SETTLEABLE_TICKET_STATUSES", () => {
-  it("is exactly PURCHASED and NOT_ATTENDED", () => {
-    expect(SETTLEABLE_TICKET_STATUSES).toEqual(["PURCHASED", "NOT_ATTENDED"]);
+  it("is exactly PURCHASED", () => {
+    expect(SETTLEABLE_TICKET_STATUSES).toEqual(["PURCHASED"]);
+  });
+});
+
+describe("EVENT_STATUS_OPTIONS", () => {
+  it("lists POSTPONED, CANCELLED, NOT_ATTENDED in that order with their Japanese labels", () => {
+    expect(EVENT_STATUS_OPTIONS).toEqual([
+      { value: "POSTPONED", label: "延期" },
+      { value: "CANCELLED", label: "中止" },
+      { value: "NOT_ATTENDED", label: "不参加" },
+    ]);
+    expect(EVENT_STATUS_LABELS).toEqual({
+      POSTPONED: "延期",
+      CANCELLED: "中止",
+      NOT_ATTENDED: "不参加",
+    });
+  });
+});
+
+describe("CANCELLED_EVENT_STATUSES", () => {
+  it("is exactly POSTPONED and CANCELLED (excludes NOT_ATTENDED)", () => {
+    expect(CANCELLED_EVENT_STATUSES).toEqual(["POSTPONED", "CANCELLED"]);
   });
 });

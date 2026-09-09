@@ -95,6 +95,43 @@ describe("eventFormSchema", () => {
     });
   });
 
+  describe("eventStatus", () => {
+    it("defaults to null when omitted", () => {
+      const parsed = eventFormSchema.safeParse(baseInput);
+      expect(parsed.success).toBe(true);
+      if (!parsed.success) return;
+      expect(parsed.data.eventStatus).toBeNull();
+    });
+
+    it("rejects an unknown enum value", () => {
+      const parsed = eventFormSchema.safeParse({ ...baseInput, eventStatus: "FOO" });
+      expect(parsed.success).toBe(false);
+    });
+
+    it("accepts POSTPONED/CANCELLED/NOT_ATTENDED regardless of ticketStatus", () => {
+      const postponed = eventFormSchema.safeParse({
+        ...baseInput,
+        ticketStatus: "NOT_PURCHASED",
+        eventStatus: "POSTPONED",
+      });
+      expect(postponed.success).toBe(true);
+
+      const cancelled = eventFormSchema.safeParse({
+        ...baseInput,
+        ticketStatus: "APPLIED",
+        eventStatus: "CANCELLED",
+      });
+      expect(cancelled.success).toBe(true);
+
+      const notAttended = eventFormSchema.safeParse({
+        ...baseInput,
+        ticketStatus: "NOT_PURCHASED",
+        eventStatus: "NOT_ATTENDED",
+      });
+      expect(notAttended.success).toBe(true);
+    });
+  });
+
   describe("memo", () => {
     it("collapses empty/whitespace-only to null", () => {
       const parsed = eventFormSchema.safeParse({ ...baseInput, memo: "   " });

@@ -1,4 +1,4 @@
-import type { Event } from "@prisma/client";
+import type { Event, EventStatus } from "@prisma/client";
 
 import { companionAmounts, parseCompanions } from "@/lib/format";
 
@@ -8,6 +8,7 @@ export type SettlementRow = {
   eventDate: Date;
   startTime: string | null;
   title: string;
+  eventStatus: EventStatus | null;
   companionName: string;
   amount: number | null;
   reimbursed: boolean;
@@ -24,6 +25,7 @@ export function buildSettlementRows(events: Event[]): SettlementRow[] {
       eventDate: event.eventDate,
       startTime: event.startTime,
       title: event.title,
+      eventStatus: event.eventStatus,
       companionName: companion.name,
       amount: amounts[i],
       reimbursed: companion.reimbursed,

@@ -14,28 +14,28 @@ import {
 } from "./recap";
 
 describe("getDefaultRecapRange", () => {
-  it("returns the previous completed quarter for a mid-quarter date", () => {
-    // 2026-08-14 is in Q3 (Jul-Sep) -> previous completed quarter is Q2 (Apr-Jun).
+  it("returns a 3-month window ending at the current month for a mid-month date", () => {
+    // 2026-08-14 -> Jun-Aug 2026.
     const range = getDefaultRecapRange(new Date(Date.UTC(2026, 7, 14)));
-    expect(range).toEqual({ from: { year: 2026, month: 4 }, to: { year: 2026, month: 6 } });
+    expect(range).toEqual({ from: { year: 2026, month: 6 }, to: { year: 2026, month: 8 } });
   });
 
-  it("returns the previous quarter right at a quarter-start boundary", () => {
-    // April 1 starts Q2 -> previous completed quarter is Q1 (Jan-Mar) of the same year.
-    const range = getDefaultRecapRange(new Date(Date.UTC(2026, 3, 1)));
+  it("does not cross a year boundary when the current month is March or later", () => {
+    // 2026-03-01 -> Jan-Mar 2026 (no rollover).
+    const range = getDefaultRecapRange(new Date(Date.UTC(2026, 2, 1)));
     expect(range).toEqual({ from: { year: 2026, month: 1 }, to: { year: 2026, month: 3 } });
   });
 
-  it("rolls back to the prior year when today is in Q1", () => {
-    // January is in Q1 -> previous completed quarter is Oct-Dec of the prior year.
+  it("rolls the from-year back when today is in January", () => {
+    // 2026-01-15 -> Nov 2025-Jan 2026.
     const range = getDefaultRecapRange(new Date(Date.UTC(2026, 0, 15)));
-    expect(range).toEqual({ from: { year: 2025, month: 10 }, to: { year: 2025, month: 12 } });
+    expect(range).toEqual({ from: { year: 2025, month: 11 }, to: { year: 2026, month: 1 } });
   });
 
-  it("handles the Q4-start boundary without a year rollover", () => {
-    // October 1 starts Q4 -> previous completed quarter is Jul-Sep of the same year.
-    const range = getDefaultRecapRange(new Date(Date.UTC(2026, 9, 1)));
-    expect(range).toEqual({ from: { year: 2026, month: 7 }, to: { year: 2026, month: 9 } });
+  it("rolls the from-year back when today is in February", () => {
+    // 2026-02-01 -> Dec 2025-Feb 2026.
+    const range = getDefaultRecapRange(new Date(Date.UTC(2026, 1, 1)));
+    expect(range).toEqual({ from: { year: 2025, month: 12 }, to: { year: 2026, month: 2 } });
   });
 });
 

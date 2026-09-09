@@ -6,7 +6,7 @@ export const dynamic = "force-dynamic";
 export default async function EventsPage({
   searchParams,
 }: {
-  searchParams: { year?: string; status?: string; period?: string; sort?: string };
+  searchParams: { year?: string; status?: string; eventStatus?: string; period?: string; sort?: string };
 }) {
   const events = await listEvents({ sort: "date-desc" });
 
@@ -23,6 +23,7 @@ export default async function EventsPage({
         initialFilters={{
           year: searchParams.year,
           status: searchParams.status,
+          eventStatus: searchParams.eventStatus,
           upcoming: searchParams.period === "upcoming",
           sort: searchParams.sort === "asc" ? "date-asc" : undefined,
         }}

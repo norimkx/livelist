@@ -3,7 +3,12 @@ import type { Event } from "@prisma/client";
 
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { TICKET_STATUS_BADGE_CLASS, TICKET_STATUS_LABELS } from "@/lib/constants";
+import {
+  EVENT_STATUS_BADGE_CLASS,
+  EVENT_STATUS_LABELS,
+  TICKET_STATUS_BADGE_CLASS,
+  TICKET_STATUS_LABELS,
+} from "@/lib/constants";
 import { formatEventDate } from "@/lib/format";
 
 export function UpcomingEventsCard({ events }: { events: Event[] }) {
@@ -24,12 +29,22 @@ export function UpcomingEventsCard({ events }: { events: Event[] }) {
                   <p className="truncate text-sm font-medium">{event.title}</p>
                   <p className="truncate text-xs text-muted-foreground">{event.venue}</p>
                 </div>
-                <Badge
-                  className={`shrink-0 whitespace-nowrap ${TICKET_STATUS_BADGE_CLASS[event.ticketStatus]}`}
-                  variant="outline"
-                >
-                  {TICKET_STATUS_LABELS[event.ticketStatus]}
-                </Badge>
+                <div className="flex shrink-0 items-center gap-1">
+                  {event.eventStatus && (
+                    <Badge
+                      className={`whitespace-nowrap ${EVENT_STATUS_BADGE_CLASS[event.eventStatus]}`}
+                      variant="outline"
+                    >
+                      {EVENT_STATUS_LABELS[event.eventStatus]}
+                    </Badge>
+                  )}
+                  <Badge
+                    className={`whitespace-nowrap ${TICKET_STATUS_BADGE_CLASS[event.ticketStatus]}`}
+                    variant="outline"
+                  >
+                    {TICKET_STATUS_LABELS[event.ticketStatus]}
+                  </Badge>
+                </div>
               </li>
             ))}
           </ul>

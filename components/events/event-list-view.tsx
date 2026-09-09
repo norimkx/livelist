@@ -5,7 +5,12 @@ import { ExternalLink, Pencil, Trash2 } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { TICKET_STATUS_BADGE_CLASS, TICKET_STATUS_LABELS } from "@/lib/constants";
+import {
+  EVENT_STATUS_BADGE_CLASS,
+  EVENT_STATUS_LABELS,
+  TICKET_STATUS_BADGE_CLASS,
+  TICKET_STATUS_LABELS,
+} from "@/lib/constants";
 import { formatEventDateOnly } from "@/lib/format";
 import { useDeleteEvent } from "@/components/events/use-delete-event";
 import { parseLinks } from "@/lib/links";
@@ -54,12 +59,22 @@ export function EventListView({
               ))}
             </div>
           )}
-          <Badge
-            className={`shrink-0 whitespace-nowrap ${TICKET_STATUS_BADGE_CLASS[event.ticketStatus]}`}
-            variant="outline"
-          >
-            {TICKET_STATUS_LABELS[event.ticketStatus]}
-          </Badge>
+          <div className="flex shrink-0 items-center gap-1">
+            {event.eventStatus && (
+              <Badge
+                className={`whitespace-nowrap ${EVENT_STATUS_BADGE_CLASS[event.eventStatus]}`}
+                variant="outline"
+              >
+                {EVENT_STATUS_LABELS[event.eventStatus]}
+              </Badge>
+            )}
+            <Badge
+              className={`whitespace-nowrap ${TICKET_STATUS_BADGE_CLASS[event.ticketStatus]}`}
+              variant="outline"
+            >
+              {TICKET_STATUS_LABELS[event.ticketStatus]}
+            </Badge>
+          </div>
           <div className="flex shrink-0 gap-1">
             <Button variant="ghost" size="sm" onClick={() => onEdit(event)}>
               <Pencil className="h-3.5 w-3.5" />
