@@ -108,47 +108,79 @@ export function buildTopVenues(
 }
 
 // --- Image export layout ---------------------------------------------------
-// Row/section heights are fixed constants (not measured from the live DOM),
-// so the pagination math below and the actual export template always agree
+// Summary-page section heights are fixed constants (not measured from the
+// live DOM), so summaryPageHeight and the actual export template always agree
 // by construction — see recap-export-pages.tsx, which must apply these same
-// constants as explicit inline heights.
+// constants as explicit inline heights. Event-list rows are the exception:
+// they wrap long text, so their heights are measured (see below).
 
 export const EXPORT_PAGE_WIDTH = 1080;
 export const EXPORT_PAGE_MIN_HEIGHT = 1920; // default/minimum; grows to fit content
 export const EXPORT_PAGE_PADDING = 64;
 
-// Event-list pages (2nd-4th image).
-export const EXPORT_ROW_HEIGHT = 128; // date + title + venue, one row, border included
+// Event-list pages (2nd image onward).
+// Rows have a minimum height but wrap long titles/venues instead of truncating
+// them, so a row's real height is only known after rendering. The export
+// dialog measures every row off-screen first and passes those heights to
+// paginateEventsForExport — row heights are measured, not assumed.
+export const EXPORT_ROW_HEIGHT = 128; // minimum row height (single-line title + venue), border included
 export const EXPORT_LIST_HEADER_HEIGHT = 180; // period text + page indicator
-export const EXPORT_MAX_EVENT_PAGES = 3; // 1st image is the summary; up to 3 more for events
-const EXPORT_IDEAL_ROWS_PER_PAGE = Math.floor(
-  (EXPORT_PAGE_MIN_HEIGHT - EXPORT_PAGE_PADDING * 2 - EXPORT_LIST_HEADER_HEIGHT) / EXPORT_ROW_HEIGHT
-);
+export const EXPORT_MAX_IMAGES = 20; // X allows up to 20 images per post
+export const EXPORT_MAX_EVENT_PAGES = EXPORT_MAX_IMAGES - 1; // 1st image is the summary
+// Row area available on a page at the default (minimum) page height.
+export const EXPORT_ROWS_AREA_HEIGHT =
+  EXPORT_PAGE_MIN_HEIGHT - EXPORT_PAGE_PADDING * 2 - EXPORT_LIST_HEADER_HEIGHT;
 
-/**
- * Splits events across at most EXPORT_MAX_EVENT_PAGES pages, evenly, with no
- * truncation — every event is always included. When there are more events
- * than comfortably fit at the default page height, each page grows taller
- * (see eventsPageHeight) rather than adding a 4th+ event page.
- */
-export function paginateEventsForExport<T>(events: T[]): T[][] {
-  if (events.length === 0) return [];
-  const pageCount = Math.min(
-    EXPORT_MAX_EVENT_PAGES,
-    Math.max(1, Math.ceil(events.length / EXPORT_IDEAL_ROWS_PER_PAGE))
-  );
-  const rowsPerPage = Math.ceil(events.length / pageCount);
-  const pages: T[][] = [];
-  for (let i = 0; i < events.length; i += rowsPerPage) {
-    pages.push(events.slice(i, i + rowsPerPage));
-  }
-  return pages;
+/** Greedily packs rows in order into pages of at most `capacity` px each. */
+function packRows(rowHeights: number[], capacity: number): number[] {
+  // Returns the start index of each page.
+  const starts: number[] = [];
+  let used = 0;
+  rowHeights.forEach((h, i) => {
+    if (starts.length === 0 || (used > 0 && used + h > capacity)) {
+      starts.push(i);
+      used = 0;
+    }
+    used += h;
+  });
+  return starts;
 }
 
-export function eventsPageHeight(rowCount: number): number {
+/**
+ * Splits events across at most EXPORT_MAX_EVENT_PAGES pages using their
+ * measured row heights (`rowHeights[i]` belongs to `events[i]`), keeping order
+ * and never truncating — every event is always included, and a row is never
+ * split across pages. Pages are filled up to the default page height; when
+ * that would need more than EXPORT_MAX_EVENT_PAGES pages, the per-page
+ * capacity is raised to the smallest value that fits within the limit, so
+ * each page grows taller (see eventsPageHeight) instead.
+ */
+export function paginateEventsForExport<T>(events: T[], rowHeights: number[]): T[][] {
+  if (events.length === 0) return [];
+  if (rowHeights.length !== events.length) {
+    throw new Error("rowHeights must have the same length as events");
+  }
+
+  let starts = packRows(rowHeights, EXPORT_ROWS_AREA_HEIGHT);
+  if (starts.length > EXPORT_MAX_EVENT_PAGES) {
+    let lo = EXPORT_ROWS_AREA_HEIGHT;
+    let hi = Math.ceil(rowHeights.reduce((sum, h) => sum + h, 0));
+    while (lo < hi) {
+      const mid = Math.floor((lo + hi) / 2);
+      if (packRows(rowHeights, mid).length <= EXPORT_MAX_EVENT_PAGES) hi = mid;
+      else lo = mid + 1;
+    }
+    starts = packRows(rowHeights, lo);
+  }
+
+  return starts.map((start, i) => events.slice(start, starts[i + 1] ?? events.length));
+}
+
+/** Page height for an event-list page whose rows total `rowsContentHeight` px. */
+export function eventsPageHeight(rowsContentHeight: number): number {
   return Math.max(
     EXPORT_PAGE_MIN_HEIGHT,
-    EXPORT_PAGE_PADDING * 2 + EXPORT_LIST_HEADER_HEIGHT + rowCount * EXPORT_ROW_HEIGHT
+    EXPORT_PAGE_PADDING * 2 + EXPORT_LIST_HEADER_HEIGHT + Math.ceil(rowsContentHeight)
   );
 }
 

@@ -12,7 +12,6 @@ import {
   EXPORT_VENUE_LIST_TOP_MARGIN,
   EXPORT_VENUE_ROW_HEIGHT,
   EXPORT_VENUE_SECTION_TOP_MARGIN,
-  eventsPageHeight,
   summaryPageHeight,
   type RecapRange,
 } from "@/lib/recap";
@@ -36,20 +35,24 @@ function periodLabel(range: RecapRange): string {
   return `${range.from.year}年${range.from.month}月 〜 ${range.to.year}年${range.to.month}月`;
 }
 
+// Wraps long titles/venues instead of truncating them, so a row can be taller
+// than EXPORT_ROW_HEIGHT (its minimum). Row heights are measured off-screen
+// before pagination (see recap-export-dialog.tsx), so this component must
+// render identically in the measuring pass and in the captured page.
 export function ExportEventRow({ event }: { event: Pick<Event, "id" | "eventDate" | "title" | "venue"> }) {
   return (
     <div
-      style={{ height: EXPORT_ROW_HEIGHT, borderColor: BORDER }}
-      className="flex items-center gap-6 border-b"
+      style={{ minHeight: EXPORT_ROW_HEIGHT, borderColor: BORDER }}
+      className="flex shrink-0 items-center gap-6 border-b py-5"
     >
       <div style={{ color: MUTED }} className="w-[130px] shrink-0 whitespace-nowrap text-[28px] leading-tight">
         {formatEventMonthDay(event)}
       </div>
       <div className="min-w-0 flex-1">
-        <p style={{ color: INK }} className="truncate text-[32px] font-semibold leading-tight">
+        <p style={{ color: INK }} className="text-[32px] font-semibold leading-tight [overflow-wrap:anywhere]">
           {event.title}
         </p>
-        <p style={{ color: MUTED }} className="mt-1 truncate text-[22px] leading-tight">
+        <p style={{ color: MUTED }} className="mt-1 text-[22px] leading-tight [overflow-wrap:anywhere]">
           {event.venue}
         </p>
       </div>
@@ -147,14 +150,16 @@ export function ExportEventsPage({
   range,
   pageIndex,
   pageCount,
+  height,
   events,
 }: {
   range: RecapRange;
   pageIndex: number;
   pageCount: number;
+  /** Total page height, computed from measured row heights (eventsPageHeight). */
+  height: number;
   events: Pick<Event, "id" | "eventDate" | "title" | "venue">[];
 }) {
-  const height = eventsPageHeight(events.length);
 
   return (
     <div
@@ -163,7 +168,7 @@ export function ExportEventsPage({
     >
       <div
         style={{ height: EXPORT_LIST_HEADER_HEIGHT, borderColor: BRAND }}
-        className="flex flex-col justify-center border-b-2"
+        className="flex shrink-0 flex-col justify-center border-b-2"
       >
         <p style={{ color: INK }} className="text-[36px] font-semibold">
           {periodLabel(range)}
