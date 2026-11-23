@@ -4,6 +4,8 @@ import {
   buildMonthlyCounts,
   buildTopVenues,
   EXPORT_MAX_EVENT_PAGES,
+  EXPORT_ROW_HEIGHT,
+  EXPORT_ROWS_AREA_HEIGHT,
   eventsPageHeight,
   getDefaultRecapRange,
   monthEndExclusiveUtc,
@@ -119,21 +121,63 @@ describe("buildTopVenues", () => {
 });
 
 describe("paginateEventsForExport", () => {
+  const sum = (xs: number[]) => xs.reduce((a, b) => a + b, 0);
+  const range = (n: number) => Array.from({ length: n }, (_, i) => i);
+
   it("returns an empty array for no events", () => {
-    expect(paginateEventsForExport([])).toEqual([]);
+    expect(paginateEventsForExport([], [])).toEqual([]);
   });
 
   it("fits a small number of events onto a single page", () => {
-    const events = Array.from({ length: 5 }, (_, i) => i);
-    const pages = paginateEventsForExport(events);
+    const events = range(5);
+    const pages = paginateEventsForExport(events, events.map(() => EXPORT_ROW_HEIGHT));
     expect(pages).toEqual([[0, 1, 2, 3, 4]]);
   });
 
-  it("splits a large number of events across at most EXPORT_MAX_EVENT_PAGES pages with no truncation", () => {
-    const events = Array.from({ length: 40 }, (_, i) => i);
-    const pages = paginateEventsForExport(events);
+  it("fills pages up to the default page height", () => {
+    // 1612px row area / 128px rows = 12 rows per page -> 40 rows need 4 pages.
+    const events = range(40);
+    const pages = paginateEventsForExport(events, events.map(() => EXPORT_ROW_HEIGHT));
+    expect(pages.map((p) => p.length)).toEqual([12, 12, 12, 4]);
+    expect(pages.flat()).toEqual(events);
+  });
+
+  it("allows up to 20 images in total (summary + 19 event pages)", () => {
+    expect(EXPORT_MAX_EVENT_PAGES).toBe(19);
+    // 19 full pages fit without growing.
+    const events = range(12 * 19);
+    const pages = paginateEventsForExport(events, events.map(() => EXPORT_ROW_HEIGHT));
+    expect(pages).toHaveLength(19);
+    expect(pages.every((p) => p.length === 12)).toBe(true);
+  });
+
+  it("grows pages instead of exceeding the page limit, with no truncation", () => {
+    const events = range(300);
+    const heights = events.map(() => EXPORT_ROW_HEIGHT);
+    const pages = paginateEventsForExport(events, heights);
     expect(pages.length).toBeLessThanOrEqual(EXPORT_MAX_EVENT_PAGES);
     expect(pages.flat()).toEqual(events);
+    expect(Math.max(...pages.map((p) => p.length))).toBeGreaterThan(12);
+  });
+
+  it("packs variable-height (wrapped) rows without exceeding the row area", () => {
+    const events = range(30);
+    const heights = events.map((i) => (i % 3 === 0 ? 216 : EXPORT_ROW_HEIGHT));
+    const pages = paginateEventsForExport(events, heights);
+    expect(pages.flat()).toEqual(events);
+    for (const page of pages) {
+      expect(sum(page.map((i) => heights[i]))).toBeLessThanOrEqual(EXPORT_ROWS_AREA_HEIGHT);
+    }
+  });
+
+  it("puts a row taller than the row area on its own page rather than dropping it", () => {
+    const events = range(3);
+    const pages = paginateEventsForExport(events, [EXPORT_ROW_HEIGHT, EXPORT_ROWS_AREA_HEIGHT + 100, EXPORT_ROW_HEIGHT]);
+    expect(pages).toEqual([[0], [1], [2]]);
+  });
+
+  it("rejects mismatched heights", () => {
+    expect(() => paginateEventsForExport([0, 1], [EXPORT_ROW_HEIGHT])).toThrow();
   });
 });
 
@@ -142,8 +186,12 @@ describe("eventsPageHeight", () => {
     expect(eventsPageHeight(0)).toBe(1920);
   });
 
-  it("grows with row count past the minimum", () => {
-    expect(eventsPageHeight(20)).toBe(2868);
+  it("grows with content height past the minimum", () => {
+    expect(eventsPageHeight(20 * EXPORT_ROW_HEIGHT)).toBe(2868);
+  });
+
+  it("rounds fractional measured heights up", () => {
+    expect(eventsPageHeight(2000.4)).toBe(64 * 2 + 180 + 2001);
   });
 });
 

@@ -14,8 +14,9 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { useToast } from "@/components/ui/toast-provider";
-import { ExportEventsPage, ExportSummaryPage } from "@/components/recap/recap-export-pages";
+import { ExportEventRow, ExportEventsPage, ExportSummaryPage } from "@/components/recap/recap-export-pages";
 import {
+  EXPORT_PAGE_PADDING,
   EXPORT_PAGE_WIDTH,
   eventsPageHeight,
   paginateEventsForExport,
@@ -50,29 +51,68 @@ export function RecapExportDialog({
 }) {
   const { toast } = useToast();
   const [generating, setGenerating] = React.useState(false);
+  // Phase 1: render every event row off-screen to measure its (wrapped) height.
+  const [measuring, setMeasuring] = React.useState(false);
   const [exportPages, setExportPages] = React.useState<ExportPageSpec[] | null>(null);
   const [images, setImages] = React.useState<GeneratedImage[]>([]);
   const [previewOpen, setPreviewOpen] = React.useState(false);
   const pageRefs = React.useRef<(HTMLDivElement | null)[]>([]);
+  const rowRefs = React.useRef<(HTMLDivElement | null)[]>([]);
 
   function handleGenerateClick() {
-    const eventPages = paginateEventsForExport(events);
-    const pages: ExportPageSpec[] = [
-      { kind: "summary", height: summaryPageHeight(monthlyCounts.length, topVenues.length) },
-      ...eventPages.map(
-        (pageEvents, i): ExportPageSpec => ({
-          kind: "events",
-          height: eventsPageHeight(pageEvents.length),
-          events: pageEvents,
-          pageIndex: i + 1,
-          pageCount: eventPages.length,
-        })
-      ),
-    ];
-    pageRefs.current = [];
+    rowRefs.current = [];
     setGenerating(true);
-    setExportPages(pages);
+    setMeasuring(true);
   }
+
+  // Phase 1 -> 2: once the measuring rows are rendered (and fonts are loaded,
+  // since wrapping depends on them), read each row's real height, paginate by
+  // those heights, then hand the page specs to the capture effect below.
+  React.useEffect(() => {
+    if (!measuring) return;
+    let cancelled = false;
+
+    (async () => {
+      try {
+        await document.fonts.ready;
+        if (cancelled) return;
+        const heights = events.map((_, i) => {
+          const node = rowRefs.current[i];
+          if (!node) throw new Error("row not rendered");
+          return node.getBoundingClientRect().height;
+        });
+        const indexPages = paginateEventsForExport(
+          events.map((_, i) => i),
+          heights
+        );
+        const pages: ExportPageSpec[] = [
+          { kind: "summary", height: summaryPageHeight(monthlyCounts.length, topVenues.length) },
+          ...indexPages.map(
+            (indices, i): ExportPageSpec => ({
+              kind: "events",
+              height: eventsPageHeight(indices.reduce((sum, idx) => sum + heights[idx], 0)),
+              events: indices.map((idx) => events[idx]),
+              pageIndex: i + 1,
+              pageCount: indexPages.length,
+            })
+          ),
+        ];
+        pageRefs.current = [];
+        setMeasuring(false);
+        setExportPages(pages);
+      } catch {
+        if (!cancelled) {
+          toast("画像の生成に失敗しました", "error");
+          setMeasuring(false);
+          setGenerating(false);
+        }
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [measuring, events, monthlyCounts.length, topVenues.length, toast]);
 
   function handleDownloadAll() {
     (async () => {
@@ -138,6 +178,26 @@ export function RecapExportDialog({
         {generating ? "生成中..." : "画像で保存"}
       </Button>
 
+      {measuring && (
+        <div style={{ position: "fixed", top: -100000, left: 0, pointerEvents: "none" }} aria-hidden>
+          <div
+            style={{ width: EXPORT_PAGE_WIDTH - EXPORT_PAGE_PADDING * 2, backgroundColor: "#ffffff" }}
+            className="flex flex-col"
+          >
+            {events.map((event, i) => (
+              <div
+                key={event.id}
+                ref={(el) => {
+                  rowRefs.current[i] = el;
+                }}
+              >
+                <ExportEventRow event={event} />
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
       {exportPages && (
         <div style={{ position: "fixed", top: -100000, left: 0, pointerEvents: "none" }} aria-hidden>
           {exportPages.map((page, i) => (
@@ -160,6 +220,7 @@ export function RecapExportDialog({
                   range={range}
                   pageIndex={page.pageIndex}
                   pageCount={page.pageCount}
+                  height={page.height}
                   events={page.events}
                 />
               )}
