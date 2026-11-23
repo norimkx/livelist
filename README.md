@@ -54,6 +54,44 @@ Adminが発行した招待リンク(`/register?invite=...`)経由のみで、最
 カレンダーの「他のカレンダーを追加 > URL で追加」等に登録してください。すべての
 チケット状況の記録が配信対象になります。URLは再発行(ローテーション)できます。
 
+## AI 連携 (REST API / MCP)
+
+AI アシスタントやスクリプトからイベントの一覧取得・登録・編集ができます (削除は
+画面からのみ)。`/settings` の「AI連携 (APIトークン)」で用途ごとにトークンを発行し
+(最大10個、発行時に一度だけ表示)、`Authorization: Bearer <トークン>` ヘッダーで
+認証します。トークンを削除すると即座に使えなくなり、Admin がユーザーをロックした
+場合も同様です。
+
+**MCP** (Claude Code / Claude Desktop など): Streamable HTTP の `POST /api/mcp`。
+
+```bash
+claude mcp add --transport http livelist https://<ドメイン>/api/mcp \
+  --header "Authorization: Bearer ll_..."
+```
+
+ツール: `list_events` / `get_event` / `create_event` / `update_event` / `list_venues`
+
+**REST**:
+
+| メソッド | パス | 内容 |
+| --- | --- | --- |
+| GET | `/api/v1/events` | 一覧 (`query`, `from`, `to`, `venue`, `ticketStatus`, `eventStatus` (`NONE` = 予定どおり), `sort`, `limit`) |
+| POST | `/api/v1/events` | 登録 (`title`, `eventDate`, `venue` 必須) |
+| GET | `/api/v1/events/:id` | 1件取得 |
+| PATCH | `/api/v1/events/:id` | 部分更新 (省略したフィールドは維持、`null` でクリア) |
+| GET | `/api/v1/venues` | 登録済みの会場名一覧 |
+
+```bash
+curl -X POST https://<ドメイン>/api/v1/events \
+  -H "Authorization: Bearer ll_..." -H "Content-Type: application/json" \
+  -d '{"title":"TOUR 2026","eventDate":"2026-12-24","venue":"日本武道館","startTime":"18:00"}'
+```
+
+`eventDate` は JST の暦日 `YYYY-MM-DD`、時刻は `HH:mm`。成功時は `{"data": ...}`、
+失敗時は `{"error": "...", "fieldErrors": {...}}` を返します。未知のフィールドは
+エラーになります。終演の日跨ぎ判定や、金額入力時の枚数補完などは画面のフォームと
+同じく自動で行われます。
+
 ## Railway へのデプロイ
 
 1. GitHub リポジトリを Railway に接続

@@ -19,6 +19,7 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { useToast } from "@/components/ui/toast-provider";
+import { ApiTokensCard, type ApiTokenItem } from "@/components/settings/api-tokens-card";
 import {
   deleteOwnAccount,
   deletePasskey,
@@ -42,13 +43,23 @@ type Props = {
   passkeys: PasskeyItem[];
   recoveryCodeCount: number;
   calendarFeedUrl: string;
+  apiTokens: ApiTokenItem[];
+  origin: string;
 };
 
 function formatDate(iso: string): string {
   return new Date(iso).toLocaleString("ja-JP", { dateStyle: "medium", timeStyle: "short" });
 }
 
-export function SettingsPageClient({ username, role, passkeys, recoveryCodeCount, calendarFeedUrl }: Props) {
+export function SettingsPageClient({
+  username,
+  role,
+  passkeys,
+  recoveryCodeCount,
+  calendarFeedUrl,
+  apiTokens,
+  origin,
+}: Props) {
   const router = useRouter();
   const { toast } = useToast();
 
@@ -275,6 +286,8 @@ export function SettingsPageClient({ username, role, passkeys, recoveryCodeCount
           </p>
         </CardContent>
       </Card>
+
+      <ApiTokensCard tokens={apiTokens} origin={origin} />
 
       <Card>
         <CardHeader>

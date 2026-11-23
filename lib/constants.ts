@@ -115,3 +115,9 @@ export const LINK_LABEL_PRESETS = ["HP", "チケット", "物販", "タイムテ
 export function googleMapsUrl(venue: string): string {
   return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(venue)}`;
 }
+
+// AI-facing API tokens (/settings → lib/api-tokens.ts). Kept here rather than
+// in lib/api-tokens.ts so the client settings card can import them without
+// pulling in node:crypto.
+export const MAX_API_TOKENS_PER_USER = 10;
+export const API_TOKEN_NAME_MAX_LENGTH = 50;

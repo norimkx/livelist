@@ -51,6 +51,7 @@ model User {
   events         Event[]
   recoveryCodes  RecoveryCode[]
   invitesCreated Invite[]       @relation("InviteCreatedBy")
+  apiTokens      ApiToken[]
 }
 
 model Invite {
@@ -90,6 +91,23 @@ model RecoveryCode {
   codeHash  String
   usedAt    DateTime?
   createdAt DateTime  @default(now())
+
+  @@index([userId])
+}
+
+// Bearer token for the AI-facing REST API (/api/v1/*) and MCP endpoint
+// (/api/mcp). Only the SHA-256 hash is stored; the plaintext is shown once at
+// creation (same approach as RecoveryCode). `prefix` is the first few chars of
+// the plaintext, kept so the settings page can tell tokens apart.
+model ApiToken {
+  id         String    @id @default(uuid())
+  userId     String
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name       String
+  tokenHash  String    @unique
+  prefix     String
+  createdAt  DateTime  @default(now())
+  lastUsedAt DateTime?
 
   @@index([userId])
 }
