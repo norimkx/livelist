@@ -4,7 +4,7 @@ import * as React from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import type { Event } from "@prisma/client";
-import { Search, Plus, ArrowUpDown, CalendarClock, LayoutGrid, List, CalendarDays } from "lucide-react";
+import { Search, Plus, ArrowUpDown, CalendarClock, LayoutGrid, List, CalendarDays, RotateCcw } from "lucide-react";
 
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -27,7 +27,9 @@ import {
 } from "@/lib/event-filters";
 import {
   eventListPath,
+  hasActiveEventListFilters,
   parseEventListQuery,
+  resetEventListFilters,
   type EventListState,
   type EventViewMode,
 } from "@/lib/event-list-query";
@@ -210,6 +212,16 @@ export function EventsPageClient({ initialEvents }: { initialEvents: Event[] }) 
         >
           <ArrowUpDown className="h-4 w-4" />
           {sort === "date-desc" ? "日付 新しい順" : "日付 古い順"}
+        </Button>
+
+        <Button
+          variant="ghost"
+          size="sm"
+          disabled={!hasActiveEventListFilters(state)}
+          onClick={() => setState(resetEventListFilters)}
+        >
+          <RotateCcw className="h-4 w-4" />
+          条件をリセット
         </Button>
 
         <div className="ml-auto flex items-center gap-2">

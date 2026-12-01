@@ -117,3 +117,32 @@ export function eventListPath(state: EventListState): string {
   const qs = serializeEventListQuery(state);
   return qs ? `/events?${qs}` : "/events";
 }
+
+/** The search/filter fields — what "条件をリセット" clears. Sort, view and
+ * calendar month are display preferences and survive a reset. */
+type EventListFilters = Pick<
+  EventListState,
+  "query" | "year" | "month" | "venue" | "ticketStatus" | "eventStatus" | "upcomingOnly"
+>;
+
+export const EVENT_LIST_FILTER_DEFAULTS: EventListFilters = {
+  query: DEFAULT_EVENT_LIST_STATE.query,
+  year: DEFAULT_EVENT_LIST_STATE.year,
+  month: DEFAULT_EVENT_LIST_STATE.month,
+  venue: DEFAULT_EVENT_LIST_STATE.venue,
+  ticketStatus: DEFAULT_EVENT_LIST_STATE.ticketStatus,
+  eventStatus: DEFAULT_EVENT_LIST_STATE.eventStatus,
+  upcomingOnly: DEFAULT_EVENT_LIST_STATE.upcomingOnly,
+};
+
+/** Whether any search/filter field differs from its default. */
+export function hasActiveEventListFilters(state: EventListState): boolean {
+  return (Object.keys(EVENT_LIST_FILTER_DEFAULTS) as (keyof EventListFilters)[]).some(
+    (key) => state[key] !== EVENT_LIST_FILTER_DEFAULTS[key]
+  );
+}
+
+/** `state` with every search/filter field back to its default. */
+export function resetEventListFilters(state: EventListState): EventListState {
+  return { ...state, ...EVENT_LIST_FILTER_DEFAULTS };
+}
