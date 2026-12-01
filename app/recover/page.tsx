@@ -57,6 +57,7 @@ export default function RecoverPage() {
       }
       // Full navigation (not router.push) so the new session cookie is
       // picked up by the proxy and every Server Component on the next load.
+      // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- cookie 変更を反映させるため意図的に全リロードする
       window.location.href = "/settings";
     } catch (e) {
       setError("パスキーの登録に失敗しました。もう一度お試しください。");

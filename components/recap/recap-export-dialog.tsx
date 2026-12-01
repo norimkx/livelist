@@ -244,6 +244,7 @@ export function RecapExportDialog({
           <div className="max-h-[70vh] space-y-4 overflow-y-auto">
             {images.map((image, i) => (
               <div key={image.filename} className="space-y-2">
+                {/* eslint-disable-next-line @next/next/no-img-element -- クライアント生成の data URL なので next/image の最適化対象外 */}
                 <img src={image.dataUrl} alt={`サマリー画像 ${i + 1}`} className="w-full rounded-md border" />
                 <a
                   href={image.dataUrl}

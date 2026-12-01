@@ -24,6 +24,7 @@ export function NavBar({ isAdmin = false }: { isAdmin?: boolean }) {
     await logout();
     // Full navigation (not router.push) so the cleared session cookie is
     // picked up by the proxy and every Server Component on the next load.
+    // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- cookie 変更を反映させるため意図的に全リロードする
     window.location.href = "/login";
   }
 
