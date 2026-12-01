@@ -12,8 +12,8 @@ export function RecapEventList({ events }: { events: Event[] }) {
             <span className="sm:hidden">{formatEventMonthDay(event)}</span>
           </div>
           <div className="min-w-0 flex-1">
-            <p className="text-xs font-medium [overflow-wrap:anywhere] sm:text-sm">{event.title}</p>
-            <p className="text-xs text-muted-foreground [overflow-wrap:anywhere]">{event.venue}</p>
+            <p className="text-xs font-medium wrap-anywhere sm:text-sm">{event.title}</p>
+            <p className="text-xs text-muted-foreground wrap-anywhere">{event.venue}</p>
           </div>
         </div>
       ))}

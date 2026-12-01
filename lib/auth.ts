@@ -1,5 +1,5 @@
 // Uses the Web Crypto API (not node:crypto) so this file can run in both
-// the Edge middleware runtime and normal server code without a build split.
+// the proxy (proxy.ts) and normal server code without a build split.
 
 export const SESSION_COOKIE_NAME = "livelist_session";
 export const SESSION_MAX_AGE_SECONDS = 60 * 60 * 24 * 30;
@@ -67,7 +67,7 @@ function base64UrlDecode(input: string): string {
 /**
  * Generic signed, self-expiring payload used for the session cookie and for
  * short-lived cookies (WebAuthn ceremony challenges, recovery sessions) that
- * need the same tamper-proof, DB-free verification in Edge middleware.
+ * need the same tamper-proof, DB-free verification in the proxy.
  */
 export async function signPayload(
   payload: Record<string, unknown>,

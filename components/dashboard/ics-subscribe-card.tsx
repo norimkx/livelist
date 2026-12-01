@@ -8,14 +8,16 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/components/ui/toast-provider";
 
+const subscribeNoop = () => () => {};
+const getOrigin = () => window.location.origin;
+const getServerOrigin = () => "";
+
 export function IcsSubscribeCard({ calendarFeedToken }: { calendarFeedToken: string }) {
   const [copied, setCopied] = React.useState(false);
-  const [url, setUrl] = React.useState("");
+  // The origin is only known in the browser; "" during SSR/hydration.
+  const origin = React.useSyncExternalStore(subscribeNoop, getOrigin, getServerOrigin);
+  const url = origin ? `${origin}/api/calendar/${calendarFeedToken}.ics` : "";
   const { toast } = useToast();
-
-  React.useEffect(() => {
-    setUrl(`${window.location.origin}/api/calendar/${calendarFeedToken}.ics`);
-  }, [calendarFeedToken]);
 
   async function handleCopy() {
     try {

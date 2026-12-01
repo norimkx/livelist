@@ -18,7 +18,7 @@ export const config = {
 
 const PUBLIC_PATHS = new Set(["/login", "/register", "/recover"]);
 
-export async function middleware(request: NextRequest) {
+export async function proxy(request: NextRequest) {
   if (PUBLIC_PATHS.has(request.nextUrl.pathname)) {
     return NextResponse.next();
   }

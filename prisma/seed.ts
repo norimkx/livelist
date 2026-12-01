@@ -1,6 +1,9 @@
 import { PrismaClient } from "@prisma/client";
+import { PrismaPg } from "@prisma/adapter-pg";
 
-const prisma = new PrismaClient();
+// Run via `prisma db seed` / `npm run prisma:seed`; .env is loaded by
+// prisma.config.ts or --env-file, not by Prisma Client itself (Prisma 7).
+const prisma = new PrismaClient({ adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL }) });
 
 function jstDate(y: number, m: number, d: number): Date {
   return new Date(Date.UTC(y, m - 1, d));

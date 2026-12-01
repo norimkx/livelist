@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { ChevronDown, ChevronLeft, ChevronRight } from "lucide-react";
 import { DayPicker } from "react-day-picker";
 
 import { cn } from "@/lib/utils";
@@ -17,48 +17,52 @@ function Calendar({ className, classNames, showOutsideDays = true, ...props }: C
   return (
     <DayPicker
       showOutsideDays={showOutsideDays}
-      captionLayout="dropdown-buttons"
-      fromYear={currentYear - CALENDAR_YEAR_RANGE}
-      toYear={currentYear + CALENDAR_YEAR_RANGE}
+      // Year/month dropdowns plus prev/next buttons. Both bounds are set
+      // explicitly: without them the dropdown defaults to "100 years ago" ..
+      // "end of the current year", which would hide next year's events.
+      captionLayout="dropdown"
+      startMonth={new Date(currentYear - CALENDAR_YEAR_RANGE, 0)}
+      endMonth={new Date(currentYear + CALENDAR_YEAR_RANGE, 11)}
       className={cn("p-3", className)}
       classNames={{
-        months: "flex flex-col sm:flex-row space-y-4 sm:space-x-4 sm:space-y-0",
+        root: "relative",
+        months: "flex flex-col sm:flex-row gap-4",
         month: "space-y-4",
-        caption: "flex justify-center gap-1 pt-1 relative items-center",
-        caption_label: "hidden",
-        caption_dropdowns: "flex items-center gap-1",
-        dropdown: "h-7 rounded-md border border-input bg-background px-1 text-sm shadow-sm focus:outline-none focus:ring-1 focus:ring-ring",
-        vhidden: "sr-only",
-        nav: "space-x-1 flex items-center",
-        nav_button: cn(
+        month_caption: "flex h-7 items-center justify-center px-8",
+        caption_label: "flex h-7 items-center gap-0.5 rounded-md pl-2 pr-1 text-sm font-medium",
+        dropdowns: "flex items-center gap-1",
+        dropdown_root:
+          "relative rounded-md border border-input bg-background shadow-xs has-focus-visible:ring-1 has-focus-visible:ring-ring",
+        dropdown: "absolute inset-0 w-full cursor-pointer opacity-0",
+        nav: "absolute inset-x-3 top-3 flex items-center justify-between",
+        button_previous: cn(
           buttonVariants({ variant: "outline" }),
-          "h-7 w-7 bg-transparent p-0 opacity-50 hover:opacity-100"
+          "relative z-10 h-7 w-7 bg-transparent p-0 opacity-50 hover:opacity-100"
         ),
-        nav_button_previous: "absolute left-1",
-        nav_button_next: "absolute right-1",
-        table: "w-full border-collapse space-y-1",
-        head_row: "flex",
-        head_cell: "text-muted-foreground rounded-md w-9 font-normal text-[0.8rem]",
-        row: "flex w-full mt-2",
-        cell: "h-9 w-9 text-center text-sm p-0 relative [&:has([aria-selected].day-range-end)]:rounded-r-md [&:has([aria-selected].day-outside)]:bg-accent/50 [&:has([aria-selected])]:bg-accent first:[&:has([aria-selected])]:rounded-l-md last:[&:has([aria-selected])]:rounded-r-md focus-within:relative focus-within:z-20",
-        day: cn(
-          buttonVariants({ variant: "ghost" }),
-          "h-9 w-9 p-0 font-normal aria-selected:opacity-100"
+        button_next: cn(
+          buttonVariants({ variant: "outline" }),
+          "relative z-10 h-7 w-7 bg-transparent p-0 opacity-50 hover:opacity-100"
         ),
-        day_range_end: "day-range-end",
-        day_selected:
-          "bg-primary text-primary-foreground hover:bg-primary hover:text-primary-foreground focus:bg-primary focus:text-primary-foreground",
-        day_today: "bg-accent text-accent-foreground",
-        day_outside:
-          "day-outside text-muted-foreground opacity-50 aria-selected:bg-accent/50 aria-selected:text-muted-foreground aria-selected:opacity-30",
-        day_disabled: "text-muted-foreground opacity-50",
-        day_range_middle: "aria-selected:bg-accent aria-selected:text-accent-foreground",
-        day_hidden: "invisible",
+        month_grid: "w-full border-collapse",
+        weekdays: "flex",
+        weekday: "text-muted-foreground rounded-md w-9 font-normal text-[0.8rem]",
+        week: "flex w-full mt-2",
+        day: "h-9 w-9 text-center text-sm p-0 relative focus-within:relative focus-within:z-20",
+        day_button: cn(buttonVariants({ variant: "ghost" }), "h-9 w-9 p-0 font-normal"),
+        // Modifier classes land on the grid cell, not the button inside it.
+        selected:
+          "opacity-100 [&>button]:bg-primary [&>button]:text-primary-foreground [&>button:hover]:bg-primary [&>button:hover]:text-primary-foreground [&>button:focus]:bg-primary [&>button:focus]:text-primary-foreground",
+        today: "[&:not([data-selected])>button]:bg-accent [&:not([data-selected])>button]:text-accent-foreground",
+        outside: "text-muted-foreground opacity-50",
+        disabled: "text-muted-foreground opacity-50",
+        hidden: "invisible",
         ...classNames,
       }}
       components={{
-        IconLeft: () => <ChevronLeft className="h-4 w-4" />,
-        IconRight: () => <ChevronRight className="h-4 w-4" />,
+        Chevron: ({ orientation, className: chevronClassName }) => {
+          const Icon = orientation === "left" ? ChevronLeft : orientation === "right" ? ChevronRight : ChevronDown;
+          return <Icon className={cn("h-4 w-4", chevronClassName)} />;
+        },
       }}
       {...props}
     />

@@ -5,7 +5,7 @@ import { cookies } from "next/headers";
 import { Prisma, type Invite, type PrismaClient } from "@prisma/client";
 import type {
   AuthenticationResponseJSON,
-  AuthenticatorTransportFuture,
+  AuthenticatorTransport,
   PublicKeyCredentialCreationOptionsJSON,
   PublicKeyCredentialRequestOptionsJSON,
   RegistrationResponseJSON,
@@ -124,7 +124,7 @@ export async function getRegistrationOptions(
     } satisfies RegistrationChallengePayload,
     CHALLENGE_MAX_AGE_SECONDS
   );
-  cookies().set(WEBAUTHN_CHALLENGE_COOKIE, challengeToken, cookieOptions(CHALLENGE_MAX_AGE_SECONDS));
+  (await cookies()).set(WEBAUTHN_CHALLENGE_COOKIE, challengeToken, cookieOptions(CHALLENGE_MAX_AGE_SECONDS));
 
   return { ok: true, data: options };
 }
@@ -132,7 +132,7 @@ export async function getRegistrationOptions(
 export async function verifyRegistration(
   response: RegistrationResponseJSON
 ): Promise<ActionResult<{ recoveryCodes: string[] }>> {
-  const challengeCookie = cookies().get(WEBAUTHN_CHALLENGE_COOKIE)?.value;
+  const challengeCookie = (await cookies()).get(WEBAUTHN_CHALLENGE_COOKIE)?.value;
   const payload = await verifyPayload<RegistrationChallengePayload>(challengeCookie);
   if (!payload || payload.purpose !== "register") {
     return { ok: false, error: EXPIRED_CEREMONY_ERROR };
@@ -195,8 +195,8 @@ export async function verifyRegistration(
   }
 
   const token = await createSessionToken(payload.userId);
-  cookies().set(SESSION_COOKIE_NAME, token, cookieOptions(SESSION_MAX_AGE_SECONDS));
-  cookies().delete(WEBAUTHN_CHALLENGE_COOKIE);
+  (await cookies()).set(SESSION_COOKIE_NAME, token, cookieOptions(SESSION_MAX_AGE_SECONDS));
+  (await cookies()).delete(WEBAUTHN_CHALLENGE_COOKIE);
 
   return { ok: true, data: { recoveryCodes } };
 }
@@ -204,7 +204,7 @@ export async function verifyRegistration(
 export async function getAuthenticationOptions(
   username?: string
 ): Promise<ActionResult<PublicKeyCredentialRequestOptionsJSON>> {
-  let allowCredentials: { id: string; transports?: AuthenticatorTransportFuture[] }[] | undefined;
+  let allowCredentials: { id: string; transports?: AuthenticatorTransport[] }[] | undefined;
 
   if (username?.trim()) {
     const user = await prisma.user.findFirst({
@@ -213,7 +213,7 @@ export async function getAuthenticationOptions(
     });
     allowCredentials = user?.passkeys.map((p) => ({
       id: p.credentialId,
-      transports: p.transports as AuthenticatorTransportFuture[],
+      transports: p.transports as AuthenticatorTransport[],
     }));
   }
 
@@ -223,7 +223,7 @@ export async function getAuthenticationOptions(
     { purpose: "login", challenge: options.challenge } satisfies LoginChallengePayload,
     CHALLENGE_MAX_AGE_SECONDS
   );
-  cookies().set(WEBAUTHN_CHALLENGE_COOKIE, challengeToken, cookieOptions(CHALLENGE_MAX_AGE_SECONDS));
+  (await cookies()).set(WEBAUTHN_CHALLENGE_COOKIE, challengeToken, cookieOptions(CHALLENGE_MAX_AGE_SECONDS));
 
   return { ok: true, data: options };
 }
@@ -231,7 +231,7 @@ export async function getAuthenticationOptions(
 export async function verifyAuthentication(
   response: AuthenticationResponseJSON
 ): Promise<{ ok: boolean; error?: string }> {
-  const challengeCookie = cookies().get(WEBAUTHN_CHALLENGE_COOKIE)?.value;
+  const challengeCookie = (await cookies()).get(WEBAUTHN_CHALLENGE_COOKIE)?.value;
   const payload = await verifyPayload<LoginChallengePayload>(challengeCookie);
   if (!payload || payload.purpose !== "login") {
     return { ok: false, error: EXPIRED_CEREMONY_ERROR };
@@ -254,7 +254,7 @@ export async function verifyAuthentication(
         id: passkey.credentialId,
         publicKey: new Uint8Array(passkey.publicKey),
         counter: passkey.counter,
-        transports: passkey.transports as AuthenticatorTransportFuture[],
+        transports: passkey.transports as AuthenticatorTransport[],
       },
     });
   } catch {
@@ -274,8 +274,8 @@ export async function verifyAuthentication(
   });
 
   const token = await createSessionToken(passkey.userId);
-  cookies().set(SESSION_COOKIE_NAME, token, cookieOptions(SESSION_MAX_AGE_SECONDS));
-  cookies().delete(WEBAUTHN_CHALLENGE_COOKIE);
+  (await cookies()).set(SESSION_COOKIE_NAME, token, cookieOptions(SESSION_MAX_AGE_SECONDS));
+  (await cookies()).delete(WEBAUTHN_CHALLENGE_COOKIE);
 
   return { ok: true };
 }
@@ -299,7 +299,7 @@ export async function verifyRecoveryCode(username: string, code: string): Promis
   if (updated.count === 0) return genericError;
 
   const recoverySessionToken = await signPayload({ uid: user.id }, RECOVERY_SESSION_MAX_AGE_SECONDS);
-  cookies().set(RECOVERY_SESSION_COOKIE, recoverySessionToken, cookieOptions(RECOVERY_SESSION_MAX_AGE_SECONDS));
+  (await cookies()).set(RECOVERY_SESSION_COOKIE, recoverySessionToken, cookieOptions(RECOVERY_SESSION_MAX_AGE_SECONDS));
 
   return { ok: true, data: null };
 }
@@ -307,7 +307,7 @@ export async function verifyRecoveryCode(username: string, code: string): Promis
 export async function getRecoveryRegistrationOptions(): Promise<
   ActionResult<PublicKeyCredentialCreationOptionsJSON>
 > {
-  const recoveryCookie = cookies().get(RECOVERY_SESSION_COOKIE)?.value;
+  const recoveryCookie = (await cookies()).get(RECOVERY_SESSION_COOKIE)?.value;
   const session = await verifyPayload<{ uid: string }>(recoveryCookie);
   if (!session) {
     return { ok: false, error: EXPIRED_CEREMONY_ERROR };
@@ -323,7 +323,7 @@ export async function getRecoveryRegistrationOptions(): Promise<
     username: user.username,
     excludeCredentials: user.passkeys.map((p) => ({
       id: p.credentialId,
-      transports: p.transports as AuthenticatorTransportFuture[],
+      transports: p.transports as AuthenticatorTransport[],
     })),
   });
 
@@ -335,7 +335,7 @@ export async function getRecoveryRegistrationOptions(): Promise<
     } satisfies RecoveryRegistrationChallengePayload,
     CHALLENGE_MAX_AGE_SECONDS
   );
-  cookies().set(WEBAUTHN_CHALLENGE_COOKIE, challengeToken, cookieOptions(CHALLENGE_MAX_AGE_SECONDS));
+  (await cookies()).set(WEBAUTHN_CHALLENGE_COOKIE, challengeToken, cookieOptions(CHALLENGE_MAX_AGE_SECONDS));
 
   return { ok: true, data: options };
 }
@@ -343,13 +343,13 @@ export async function getRecoveryRegistrationOptions(): Promise<
 export async function completeRecovery(
   response: RegistrationResponseJSON
 ): Promise<{ ok: boolean; error?: string }> {
-  const recoveryCookie = cookies().get(RECOVERY_SESSION_COOKIE)?.value;
+  const recoveryCookie = (await cookies()).get(RECOVERY_SESSION_COOKIE)?.value;
   const session = await verifyPayload<{ uid: string }>(recoveryCookie);
   if (!session) {
     return { ok: false, error: EXPIRED_CEREMONY_ERROR };
   }
 
-  const challengeCookie = cookies().get(WEBAUTHN_CHALLENGE_COOKIE)?.value;
+  const challengeCookie = (await cookies()).get(WEBAUTHN_CHALLENGE_COOKIE)?.value;
   const payload = await verifyPayload<RecoveryRegistrationChallengePayload>(challengeCookie);
   if (!payload || payload.purpose !== "recover-register" || payload.userId !== session.uid) {
     return { ok: false, error: EXPIRED_CEREMONY_ERROR };
@@ -382,13 +382,13 @@ export async function completeRecovery(
   }
 
   const token = await createSessionToken(session.uid);
-  cookies().set(SESSION_COOKIE_NAME, token, cookieOptions(SESSION_MAX_AGE_SECONDS));
-  cookies().delete(WEBAUTHN_CHALLENGE_COOKIE);
-  cookies().delete(RECOVERY_SESSION_COOKIE);
+  (await cookies()).set(SESSION_COOKIE_NAME, token, cookieOptions(SESSION_MAX_AGE_SECONDS));
+  (await cookies()).delete(WEBAUTHN_CHALLENGE_COOKIE);
+  (await cookies()).delete(RECOVERY_SESSION_COOKIE);
 
   return { ok: true };
 }
 
 export async function logout(): Promise<void> {
-  cookies().delete(SESSION_COOKIE_NAME);
+  (await cookies()).delete(SESSION_COOKIE_NAME);
 }

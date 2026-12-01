@@ -23,12 +23,12 @@ export function NavBar({ isAdmin = false }: { isAdmin?: boolean }) {
   async function handleLogout() {
     await logout();
     // Full navigation (not router.push) so the cleared session cookie is
-    // picked up by middleware and every Server Component on the next load.
+    // picked up by the proxy and every Server Component on the next load.
     window.location.href = "/login";
   }
 
   return (
-    <header className="sticky top-0 z-40 border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
+    <header className="sticky top-0 z-40 border-b bg-background/95 backdrop-blur-sm supports-backdrop-filter:bg-background/60">
       <div className="container flex h-14 items-center justify-between">
         <Link href="/" className="flex items-center gap-2 font-bold text-lg">
           <CalendarHeart className="h-5 w-5 text-primary" />

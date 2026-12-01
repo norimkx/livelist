@@ -56,7 +56,7 @@ export default function RecoverPage() {
         return;
       }
       // Full navigation (not router.push) so the new session cookie is
-      // picked up by middleware and every Server Component on the next load.
+      // picked up by the proxy and every Server Component on the next load.
       window.location.href = "/settings";
     } catch (e) {
       setError("パスキーの登録に失敗しました。もう一度お試しください。");

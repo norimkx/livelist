@@ -6,16 +6,16 @@ import * as React from "react";
 // any `sm:` responsive classes used alongside it.
 const MOBILE_QUERY = "(max-width: 639px)";
 
+function subscribe(onChange: () => void): () => void {
+  const mql = window.matchMedia(MOBILE_QUERY);
+  mql.addEventListener("change", onChange);
+  return () => mql.removeEventListener("change", onChange);
+}
+
+const getSnapshot = () => window.matchMedia(MOBILE_QUERY).matches;
+// Server render (and hydration) assume desktop; the real value takes over right after.
+const getServerSnapshot = () => false;
+
 export function useIsMobile(): boolean {
-  const [isMobile, setIsMobile] = React.useState(false);
-
-  React.useEffect(() => {
-    const mql = window.matchMedia(MOBILE_QUERY);
-    setIsMobile(mql.matches);
-    const handler = (e: MediaQueryListEvent) => setIsMobile(e.matches);
-    mql.addEventListener("change", handler);
-    return () => mql.removeEventListener("change", handler);
-  }, []);
-
-  return isMobile;
+  return React.useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
 }
