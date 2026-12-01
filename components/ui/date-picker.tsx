@@ -3,6 +3,7 @@
 import * as React from "react";
 import { format } from "date-fns";
 import { ja } from "date-fns/locale";
+import { ja as dayPickerJa } from "react-day-picker/locale";
 import { CalendarIcon } from "lucide-react";
 
 import { cn } from "@/lib/utils";
@@ -69,8 +70,9 @@ export function DatePicker({ value, onChange, placeholder = "日付を選択" }:
             onChange(date);
             setOpen(false);
           }}
-          locale={ja}
-          initialFocus
+          // DayPicker's own ja locale: date-fns ja plus Japanese aria-labels.
+          locale={dayPickerJa}
+          autoFocus
         />
       </PopoverContent>
     </Popover>
