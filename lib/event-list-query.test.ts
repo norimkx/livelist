@@ -4,6 +4,8 @@ import { ALL_VALUE } from "./event-filters";
 import {
   DEFAULT_EVENT_LIST_STATE,
   eventListPath,
+  hasActiveEventListFilters,
+  resetEventListFilters,
   parseEventListQuery,
   serializeEventListQuery,
   type EventListState,
@@ -117,5 +119,60 @@ describe("serializeEventListQuery", () => {
     };
     expect(parse(serializeEventListQuery(state))).toEqual(state);
     expect(eventListPath(state).startsWith("/events?")).toBe(true);
+  });
+});
+
+describe("hasActiveEventListFilters", () => {
+  it("is false for the default state", () => {
+    expect(hasActiveEventListFilters(DEFAULT_EVENT_LIST_STATE)).toBe(false);
+  });
+
+  it.each<Partial<EventListState>>([
+    { query: "x" },
+    { year: "2025" },
+    { month: "3" },
+    { venue: "武道館" },
+    { ticketStatus: "PURCHASED" },
+    { eventStatus: "CANCELLED" },
+    { upcomingOnly: true },
+  ])("is true when a filter is set: %o", (patch) => {
+    expect(hasActiveEventListFilters({ ...DEFAULT_EVENT_LIST_STATE, ...patch })).toBe(true);
+  });
+
+  it("ignores sort, view and calendar month", () => {
+    expect(
+      hasActiveEventListFilters({
+        ...DEFAULT_EVENT_LIST_STATE,
+        sort: "date-asc",
+        view: "calendar",
+        calendarMonth: { year: 2025, month: 0 },
+      })
+    ).toBe(false);
+  });
+});
+
+describe("resetEventListFilters", () => {
+  it("clears the filters but keeps sort, view and calendar month", () => {
+    const state: EventListState = {
+      query: "x",
+      year: "2025",
+      month: "3",
+      venue: "武道館",
+      ticketStatus: "PURCHASED",
+      eventStatus: "CANCELLED",
+      upcomingOnly: true,
+      sort: "date-asc",
+      view: "card",
+      calendarMonth: { year: 2025, month: 2 },
+    };
+    const reset = resetEventListFilters(state);
+    expect(reset).toEqual({
+      ...DEFAULT_EVENT_LIST_STATE,
+      sort: "date-asc",
+      view: "card",
+      calendarMonth: { year: 2025, month: 2 },
+    });
+    expect(hasActiveEventListFilters(reset)).toBe(false);
+    expect(serializeEventListQuery(reset)).toBe("sort=asc&view=card&cal=2025-03");
   });
 });
