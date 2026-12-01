@@ -38,6 +38,7 @@ import { EventCard } from "@/components/events/event-card";
 import { EventListView } from "@/components/events/event-list-view";
 import { EventCalendarView } from "@/components/events/event-calendar-view";
 import { useIsMobile } from "@/components/events/use-is-mobile";
+import { ScrollToTopButton } from "@/components/scroll-to-top-button";
 
 const VIEW_MODE_OPTIONS: { value: EventViewMode; label: string; icon: typeof CalendarDays }[] = [
   { value: "list", label: "一覧", icon: List },
@@ -103,7 +104,10 @@ export function EventsPageClient({ initialEvents }: { initialEvents: Event[] }) 
   }, [initialEvents, query, year, month, venue, ticketStatus, eventStatus, upcomingOnly, sort]);
 
   return (
-    <div className="space-y-4">
+    // Bottom padding keeps the last item clear of the fixed ScrollToTopButton
+    // when scrolled all the way down (button top: 3.5rem above the mobile
+    // bottom nav / 4rem above the viewport bottom on sm+, see that component).
+    <div className="space-y-4 pb-8 sm:pb-14">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="relative flex-1 sm:max-w-sm">
           <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
@@ -263,6 +267,8 @@ export function EventsPageClient({ initialEvents }: { initialEvents: Event[] }) 
           ))}
         </div>
       )}
+
+      <ScrollToTopButton />
     </div>
   );
 }
