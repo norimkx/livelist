@@ -30,7 +30,7 @@ export function SettlementCardList({ rows }: { rows: SettlementRow[] }) {
               <div className="min-w-0">
                 <p className="text-xs text-muted-foreground">{formatEventDateOnly(row)}</p>
                 <div className="flex items-start justify-between gap-2">
-                  <h3 className="break-words font-semibold leading-snug">
+                  <h3 className="wrap-break-word font-semibold leading-snug">
                     <Link href={eventEditPath(row.eventId)} className="after:absolute after:inset-0">
                       {row.title}
                     </Link>

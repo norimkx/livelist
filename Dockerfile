@@ -24,16 +24,18 @@ RUN npm run build
 # The traced standalone bundle only keeps modules the app imports at runtime,
 # and the Prisma 7 CLI pulls in dependencies outside the @prisma scope (c12,
 # effect, ...), so it gets its own install instead of being copied piecemeal
-# out of the full node_modules. Version comes from the lockfile, and Prisma
-# pins its own dependencies exactly.
+# out of the full node_modules. Version comes from the lockfile, Prisma pins
+# its own dependencies exactly, and package.json's `overrides` are carried over.
 FROM base AS migrator
 WORKDIR /migrator
-COPY package-lock.json ./
+COPY package.json package-lock.json ./
 RUN node -e ' \
       const v = require("./package-lock.json").packages["node_modules/prisma"].version; \
+      const { overrides } = require("./package.json"); \
       require("fs").writeFileSync("package.json", JSON.stringify({ \
         private: true, \
         dependencies: { prisma: v }, \
+        overrides, \
         allowScripts: { prisma: true, "@prisma/engines": true }, \
       })); \
     ' && rm package-lock.json && npm install --no-audit --no-fund

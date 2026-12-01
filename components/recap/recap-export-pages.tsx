@@ -49,10 +49,10 @@ export function ExportEventRow({ event }: { event: Pick<Event, "id" | "eventDate
         {formatEventMonthDay(event)}
       </div>
       <div className="min-w-0 flex-1">
-        <p style={{ color: INK }} className="text-[32px] font-semibold leading-tight [overflow-wrap:anywhere]">
+        <p style={{ color: INK }} className="text-[32px] font-semibold leading-tight wrap-anywhere">
           {event.title}
         </p>
-        <p style={{ color: MUTED }} className="mt-1 text-[22px] leading-tight [overflow-wrap:anywhere]">
+        <p style={{ color: MUTED }} className="mt-1 text-[22px] leading-tight wrap-anywhere">
           {event.venue}
         </p>
       </div>

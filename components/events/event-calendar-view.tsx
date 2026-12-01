@@ -107,7 +107,7 @@ export function EventCalendarView({
           const isToday = key === todayKey;
 
           return (
-            <div key={key} className={cn("min-h-[6.5rem] border-b border-r p-1", !inMonth && "bg-muted/30")}>
+            <div key={key} className={cn("min-h-26 border-b border-r p-1", !inMonth && "bg-muted/30")}>
               <p className="mb-1 text-xs">
                 <span
                   className={cn(

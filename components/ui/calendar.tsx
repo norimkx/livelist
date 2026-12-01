@@ -32,7 +32,7 @@ function Calendar({ className, classNames, showOutsideDays = true, ...props }: C
         caption_label: "flex h-7 items-center gap-0.5 rounded-md pl-2 pr-1 text-sm font-medium",
         dropdowns: "flex items-center gap-1",
         dropdown_root:
-          "relative rounded-md border border-input bg-background shadow-sm has-[:focus-visible]:ring-1 has-[:focus-visible]:ring-ring",
+          "relative rounded-md border border-input bg-background shadow-xs has-focus-visible:ring-1 has-focus-visible:ring-ring",
         dropdown: "absolute inset-0 w-full cursor-pointer opacity-0",
         nav: "absolute inset-x-3 top-3 flex items-center justify-between",
         button_previous: cn(

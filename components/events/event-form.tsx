@@ -487,7 +487,7 @@ export function EventForm({ event, venueSuggestions }: EventFormProps) {
         className={cn(
           "fixed inset-x-0 bottom-0 z-40 flex justify-center gap-3 border-t px-4 pt-3",
           "pb-[calc(0.75rem+env(safe-area-inset-bottom))]",
-          "bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60",
+          "bg-background/95 backdrop-blur-sm supports-backdrop-filter:bg-background/60",
           "sm:static sm:z-auto sm:border-0 sm:bg-transparent sm:p-0 sm:backdrop-blur-none"
         )}
       >
