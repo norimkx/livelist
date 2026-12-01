@@ -92,6 +92,18 @@ describe("buildIcsCalendar", () => {
     expect(ics).toContain("SUMMARY:Purchased Show");
   });
 
+  it("ends the description with the bare edit page URL when an app origin is given", () => {
+    const ics = unfold(
+      buildIcsCalendar([makeEvent({ id: "evt-url" })], { appOrigin: "https://livelist.example.com" })
+    );
+    expect(ics).toMatch(/DESCRIPTION:.*\\nhttps:\/\/livelist\.example\.com\/events\/evt-url\r\n/);
+  });
+
+  it("omits the edit URL when no app origin is given", () => {
+    const ics = unfold(buildIcsCalendar([makeEvent({ id: "evt-nourl" })]));
+    expect(ics).not.toContain("/events/evt-nourl");
+  });
+
   it("never includes memo in the description, even when set", () => {
     const withMemo = unfold(buildIcsCalendar([makeEvent({ memo: "楽しみ" })]));
     expect(withMemo).not.toContain("【メモ】");

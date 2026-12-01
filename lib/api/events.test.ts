@@ -64,6 +64,16 @@ describe("serializeEvent", () => {
     expect(out.companions).toEqual([{ id: "c1", name: "友人A", reimbursed: true, amountOverride: null }]);
     expect(out).not.toHaveProperty("userId");
   });
+
+  it("includes the absolute edit page URL built from WEBAUTHN_ORIGIN", () => {
+    vi.stubEnv("WEBAUTHN_ORIGIN", "https://livelist.example.com");
+    try {
+      const out = serializeEvent(storedEvent({ id: "evt-42" }));
+      expect(out.editUrl).toBe("https://livelist.example.com/events/evt-42");
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
 });
 
 describe("mergeEventPatch", () => {

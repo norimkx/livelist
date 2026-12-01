@@ -1,7 +1,8 @@
 "use client";
 
 import * as React from "react";
-import { useRouter } from "next/navigation";
+import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import type { Event } from "@prisma/client";
 import { Search, Plus, ArrowUpDown, CalendarClock, LayoutGrid, List, CalendarDays } from "lucide-react";
 
@@ -23,64 +24,65 @@ import {
   PENDING_STATUS,
   filterEvents,
   sortEvents,
-  type SortOrder,
 } from "@/lib/event-filters";
-import { EventFormDialog } from "@/components/events/event-form-dialog";
+import {
+  eventListPath,
+  parseEventListQuery,
+  type EventListState,
+  type EventViewMode,
+} from "@/lib/event-list-query";
+import { NEW_EVENT_PATH } from "@/lib/event-url";
 import { EventCard } from "@/components/events/event-card";
 import { EventListView } from "@/components/events/event-list-view";
 import { EventCalendarView } from "@/components/events/event-calendar-view";
 import { useIsMobile } from "@/components/events/use-is-mobile";
 
-type ViewMode = "calendar" | "list" | "card";
-
-const VIEW_MODE_OPTIONS: { value: ViewMode; label: string; icon: typeof CalendarDays }[] = [
+const VIEW_MODE_OPTIONS: { value: EventViewMode; label: string; icon: typeof CalendarDays }[] = [
   { value: "list", label: "一覧", icon: List },
   { value: "card", label: "カード", icon: LayoutGrid },
   { value: "calendar", label: "カレンダー", icon: CalendarDays },
 ];
 
-export type EventsInitialFilters = {
-  year?: string;
-  status?: string;
-  eventStatus?: string;
-  upcoming?: boolean;
-  sort?: SortOrder;
-};
-
-export function EventsPageClient({
-  initialEvents,
-  initialFilters,
-}: {
-  initialEvents: Event[];
-  initialFilters?: EventsInitialFilters;
-}) {
-  const router = useRouter();
-  const [query, setQuery] = React.useState("");
-  const [year, setYear] = React.useState<string>(initialFilters?.year ?? ALL);
-  const [month, setMonth] = React.useState<string>(ALL);
-  const [venue, setVenue] = React.useState<string>(ALL);
-  const [ticketStatus, setTicketStatus] = React.useState<string>(initialFilters?.status ?? ALL);
-  const [eventStatus, setEventStatus] = React.useState<string>(initialFilters?.eventStatus ?? ALL);
-  const [upcomingOnly, setUpcomingOnly] = React.useState(initialFilters?.upcoming ?? false);
-  const [sort, setSort] = React.useState<SortOrder>(initialFilters?.sort ?? "date-desc");
-  const [viewMode, setViewMode] = React.useState<ViewMode>("list");
-  const [formOpen, setFormOpen] = React.useState(false);
-  const [editing, setEditing] = React.useState<Event | null>(null);
+export function EventsPageClient({ initialEvents }: { initialEvents: Event[] }) {
+  const searchParams = useSearchParams();
+  // All filter/sort/view state lives in one object mirrored into the URL
+  // query (lib/event-list-query.ts), so coming back from an event's edit
+  // page — which remounts this component — restores the same view. It's
+  // seeded from the URL only on mount; afterwards state is the source of
+  // truth and the URL just follows it.
+  const [state, setState] = React.useState<EventListState>(() => parseEventListQuery(searchParams));
+  const { query, year, month, venue, ticketStatus, eventStatus, upcomingOnly, sort, view, calendarMonth } = state;
+  const update = React.useCallback(
+    (patch: Partial<EventListState>) => setState((prev) => ({ ...prev, ...patch })),
+    []
+  );
   const isMobile = useIsMobile();
 
-  // The list view's columns don't fit a phone-width screen, so it's not a
-  // valid choice on mobile — fall back to card (the closest equivalent),
-  // which also covers the default view on first mobile load.
+  // replaceState rather than router.replace: no server round trip and no
+  // extra history entry per keystroke/filter change. Next.js (14.1+) syncs
+  // native history calls into useSearchParams/its router state.
   React.useEffect(() => {
-    if (isMobile && viewMode === "list") {
-      setViewMode("card");
+    if (window.location.pathname !== "/events") return;
+    const next = eventListPath(state);
+    if (window.location.pathname + window.location.search !== next) {
+      window.history.replaceState(null, "", next);
     }
-  }, [isMobile, viewMode]);
+  }, [state]);
+
+  // The list view's columns don't fit a phone-width screen, so it's not a
+  // valid choice on mobile — card (the closest equivalent) is the default
+  // there and stands in for an explicit "list" too.
+  const defaultViewMode: EventViewMode = isMobile ? "card" : "list";
+  const effectiveViewMode: EventViewMode = isMobile && view === "list" ? "card" : (view ?? defaultViewMode);
+
+  function setViewMode(next: EventViewMode) {
+    // The device default is stored as null so it stays out of the URL.
+    update({ view: next === defaultViewMode ? null : next });
+  }
 
   const visibleViewModeOptions = isMobile
     ? VIEW_MODE_OPTIONS.filter((opt) => opt.value !== "list")
     : VIEW_MODE_OPTIONS;
-  const effectiveViewMode = isMobile && viewMode === "list" ? "card" : viewMode;
 
   const years = React.useMemo(() => {
     const set = new Set(initialEvents.map((e) => new Date(e.eventDate).getUTCFullYear()));
@@ -98,16 +100,6 @@ export function EventsPageClient({
     );
   }, [initialEvents, query, year, month, venue, ticketStatus, eventStatus, upcomingOnly, sort]);
 
-  function openCreate() {
-    setEditing(null);
-    setFormOpen(true);
-  }
-
-  function openEdit(event: Event) {
-    setEditing(event);
-    setFormOpen(true);
-  }
-
   return (
     <div className="space-y-4">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -115,19 +107,21 @@ export function EventsPageClient({
           <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
           <Input
             value={query}
-            onChange={(e) => setQuery(e.target.value)}
+            onChange={(e) => update({ query: e.target.value })}
             placeholder="タイトル・会場で検索"
             className="pl-8"
           />
         </div>
-        <Button onClick={openCreate}>
-          <Plus className="h-4 w-4" />
-          新規登録
+        <Button asChild>
+          <Link href={NEW_EVENT_PATH}>
+            <Plus className="h-4 w-4" />
+            新規登録
+          </Link>
         </Button>
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
-        <Select value={year} onValueChange={setYear}>
+        <Select value={year} onValueChange={(v) => update({ year: v })}>
           <SelectTrigger className="w-fit">
             <SelectValue placeholder="年" />
           </SelectTrigger>
@@ -141,7 +135,7 @@ export function EventsPageClient({
           </SelectContent>
         </Select>
 
-        <Select value={month} onValueChange={setMonth}>
+        <Select value={month} onValueChange={(v) => update({ month: v })}>
           <SelectTrigger className="w-fit">
             <SelectValue placeholder="月" />
           </SelectTrigger>
@@ -155,7 +149,7 @@ export function EventsPageClient({
           </SelectContent>
         </Select>
 
-        <Select value={venue} onValueChange={setVenue}>
+        <Select value={venue} onValueChange={(v) => update({ venue: v })}>
           <SelectTrigger className="w-[180px]">
             <SelectValue placeholder="会場" />
           </SelectTrigger>
@@ -169,7 +163,7 @@ export function EventsPageClient({
           </SelectContent>
         </Select>
 
-        <Select value={ticketStatus} onValueChange={setTicketStatus}>
+        <Select value={ticketStatus} onValueChange={(v) => update({ ticketStatus: v })}>
           <SelectTrigger className="w-[160px]">
             <SelectValue placeholder="チケット状況" />
           </SelectTrigger>
@@ -184,7 +178,7 @@ export function EventsPageClient({
           </SelectContent>
         </Select>
 
-        <Select value={eventStatus} onValueChange={setEventStatus}>
+        <Select value={eventStatus} onValueChange={(v) => update({ eventStatus: v })}>
           <SelectTrigger className="w-[160px]">
             <SelectValue placeholder="開催状況" />
           </SelectTrigger>
@@ -203,7 +197,7 @@ export function EventsPageClient({
         <Button
           variant={upcomingOnly ? "default" : "outline"}
           size="sm"
-          onClick={() => setUpcomingOnly((v) => !v)}
+          onClick={() => update({ upcomingOnly: !upcomingOnly })}
         >
           <CalendarClock className="h-4 w-4" />
           今後の予定のみ
@@ -212,7 +206,7 @@ export function EventsPageClient({
         <Button
           variant="outline"
           size="sm"
-          onClick={() => setSort((s) => (s === "date-desc" ? "date-asc" : "date-desc"))}
+          onClick={() => update({ sort: sort === "date-desc" ? "date-asc" : "date-desc" })}
         >
           <ArrowUpDown className="h-4 w-4" />
           {sort === "date-desc" ? "日付 新しい順" : "日付 古い順"}
@@ -239,27 +233,24 @@ export function EventsPageClient({
       </div>
 
       {effectiveViewMode === "calendar" ? (
-        <EventCalendarView events={filtered} onEdit={openEdit} />
+        <EventCalendarView
+          events={filtered}
+          month={calendarMonth}
+          onMonthChange={(m) => update({ calendarMonth: m })}
+        />
       ) : filtered.length === 0 ? (
         <div className="rounded-lg border border-dashed py-16 text-center text-sm text-muted-foreground">
           該当するライブ記録がありません
         </div>
       ) : effectiveViewMode === "list" ? (
-        <EventListView events={filtered} onEdit={openEdit} />
+        <EventListView events={filtered} />
       ) : (
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {filtered.map((event) => (
-            <EventCard key={event.id} event={event} onEdit={() => openEdit(event)} />
+            <EventCard key={event.id} event={event} />
           ))}
         </div>
       )}
-
-      <EventFormDialog
-        open={formOpen}
-        onOpenChange={setFormOpen}
-        event={editing}
-        onSaved={() => router.refresh()}
-      />
     </div>
   );
 }

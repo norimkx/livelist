@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import type { Event } from "@prisma/client";
 import { ExternalLink, Pencil, Trash2 } from "lucide-react";
 
@@ -14,14 +15,9 @@ import {
 import { formatEventDateOnly } from "@/lib/format";
 import { useDeleteEvent } from "@/components/events/use-delete-event";
 import { parseLinks } from "@/lib/links";
+import { eventEditPath } from "@/lib/event-url";
 
-export function EventListView({
-  events,
-  onEdit,
-}: {
-  events: Event[];
-  onEdit: (event: Event) => void;
-}) {
+export function EventListView({ events }: { events: Event[] }) {
   const { deletingId, handleDelete } = useDeleteEvent();
 
   return (
@@ -76,12 +72,15 @@ export function EventListView({
             </Badge>
           </div>
           <div className="flex shrink-0 gap-1">
-            <Button variant="ghost" size="sm" onClick={() => onEdit(event)}>
-              <Pencil className="h-3.5 w-3.5" />
+            <Button variant="ghost" size="sm" asChild>
+              <Link href={eventEditPath(event.id)} aria-label="編集">
+                <Pencil className="h-3.5 w-3.5" />
+              </Link>
             </Button>
             <Button
               variant="ghost"
               size="sm"
+              aria-label="削除"
               onClick={() => handleDelete(event)}
               disabled={deletingId === event.id}
             >

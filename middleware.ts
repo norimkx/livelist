@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 
 import { verifySessionToken, SESSION_COOKIE_NAME } from "@/lib/auth";
+import { loginPathWithNext } from "@/lib/next-path";
 
 // /api/calendar/[token].ics is a per-user subscription URL fed to calendar
 // apps, which can't do an interactive login, so it stays outside the gate on
@@ -27,5 +28,11 @@ export async function middleware(request: NextRequest) {
     return NextResponse.next();
   }
 
-  return NextResponse.redirect(new URL("/login", request.url));
+  // Carry the original destination through login (see lib/next-path.ts) so
+  // a deep link like /events/<id> still lands there afterwards.
+  // `_rsc` is the App Router's cache-busting param on client-navigation
+  // fetches, not part of the page URL the user meant to visit.
+  const original = request.nextUrl.clone();
+  original.searchParams.delete("_rsc");
+  return NextResponse.redirect(new URL(loginPathWithNext(original.pathname, original.search), request.url));
 }
