@@ -2,6 +2,7 @@ import { createEvents, type DateArray, type EventAttributes } from "ics";
 import { fromZonedTime } from "date-fns-tz";
 import type { Event } from "@prisma/client";
 
+import { eventEditUrl } from "@/lib/event-url";
 import { EVENT_STATUS_ICS_TITLE_PREFIX, TICKET_STATUS_ICS_PREFIX, TICKET_STATUS_LABELS } from "@/lib/constants";
 
 const TIME_ZONE = "Asia/Tokyo";
@@ -38,7 +39,12 @@ function toUtcDateArray(parts: { y: number; m: number; d: number }, time: string
   ];
 }
 
-function buildDescription(event: Event): string {
+export type IcsOptions = {
+  /** App origin (WEBAUTHN_ORIGIN). When set, each description ends with the event's edit page URL. */
+  appOrigin?: string | null;
+};
+
+function buildDescription(event: Event, options: IcsOptions): string {
   const lines: string[] = [];
 
   const timeParts = [event.openTime ?? "未定", event.startTime ?? "未定", event.endTime ?? "未定"];
@@ -46,10 +52,17 @@ function buildDescription(event: Event): string {
 
   lines.push(`【チケット】 ${TICKET_STATUS_LABELS[event.ticketStatus]}`);
 
+  // A bare URL rather than an HTML link: DESCRIPTION is plain text, and Apple
+  // Calendar never renders HTML (it does auto-link a bare URL). Skipped without
+  // an origin, since a relative URL is useless inside a calendar app.
+  if (options.appOrigin) {
+    lines.push(eventEditUrl(event.id, options.appOrigin));
+  }
+
   return lines.join("\n");
 }
 
-function toEventAttributes(event: Event): EventAttributes {
+function toEventAttributes(event: Event, options: IcsOptions): EventAttributes {
   const dateOnly = dateParts(event.eventDate);
   const hasStartTime = !!event.startTime;
 
@@ -66,7 +79,7 @@ function toEventAttributes(event: Event): EventAttributes {
     uid: `${event.id}@livelist`,
     title,
     location: event.venue,
-    description: buildDescription(event),
+    description: buildDescription(event, options),
     calName: "LiveList",
     productId: "LiveList/ics",
   };
@@ -103,8 +116,8 @@ function toEventAttributes(event: Event): EventAttributes {
   };
 }
 
-export function buildIcsCalendar(events: Event[]): string {
-  const attributes = events.map(toEventAttributes);
+export function buildIcsCalendar(events: Event[], options: IcsOptions = {}): string {
+  const attributes = events.map((event) => toEventAttributes(event, options));
   const { error, value } = createEvents(attributes);
   if (error || !value) {
     throw error ?? new Error("Failed to generate ICS calendar");

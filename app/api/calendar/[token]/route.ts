@@ -21,7 +21,7 @@ export async function GET(request: Request, { params }: { params: { token: strin
   });
 
   try {
-    const calendar = buildIcsCalendar(events);
+    const calendar = buildIcsCalendar(events, { appOrigin: process.env.WEBAUTHN_ORIGIN });
     return new Response(calendar, {
       status: 200,
       headers: {

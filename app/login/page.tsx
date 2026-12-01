@@ -8,6 +8,7 @@ import { startAuthentication } from "@simplewebauthn/browser";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { getAuthenticationOptions, verifyAuthentication } from "@/app/actions/auth";
+import { NEXT_QUERY_PARAM, safeNextPath } from "@/lib/next-path";
 
 export default function LoginPage() {
   const [error, setError] = React.useState<string | null>(null);
@@ -31,7 +32,10 @@ export default function LoginPage() {
       }
       // Full navigation (not router.push) so the new session cookie is
       // picked up by middleware and every Server Component on the next load.
-      window.location.href = "/";
+      // ?next= is set by middleware.ts; read at click time rather than via
+      // useSearchParams so this static page needs no Suspense boundary.
+      const next = new URLSearchParams(window.location.search).get(NEXT_QUERY_PARAM);
+      window.location.href = safeNextPath(next);
     } catch (e) {
       setError("パスキーによるログインに失敗しました。もう一度お試しください。");
     } finally {

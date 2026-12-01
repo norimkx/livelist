@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import type { Event } from "@prisma/client";
 import { ExternalLink, MapPin, Pencil, Trash2 } from "lucide-react";
 
@@ -17,8 +18,9 @@ import { cn } from "@/lib/utils";
 import { useDeleteEvent } from "@/components/events/use-delete-event";
 import { formatEventDate } from "@/lib/format";
 import { parseLinks } from "@/lib/links";
+import { eventEditPath } from "@/lib/event-url";
 
-export function EventCard({ event, onEdit }: { event: Event; onEdit: () => void }) {
+export function EventCard({ event }: { event: Event }) {
   const { deletingId, handleDelete } = useDeleteEvent();
   const deleting = deletingId === event.id;
   const links = parseLinks(event.links);
@@ -83,9 +85,11 @@ export function EventCard({ event, onEdit }: { event: Event; onEdit: () => void 
         )}
 
         <div className="mt-auto flex justify-end gap-1 pt-2">
-          <Button variant="ghost" size="sm" onClick={onEdit}>
-            <Pencil className="h-3.5 w-3.5" />
-            編集
+          <Button variant="ghost" size="sm" asChild>
+            <Link href={eventEditPath(event.id)}>
+              <Pencil className="h-3.5 w-3.5" />
+              編集
+            </Link>
           </Button>
           <Button variant="ghost" size="sm" onClick={() => handleDelete(event)} disabled={deleting}>
             <Trash2 className="h-3.5 w-3.5" />

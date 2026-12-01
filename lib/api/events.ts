@@ -8,6 +8,7 @@ import {
   listVenuesForUser,
   updateEventForUser,
 } from "@/lib/event-service";
+import { eventEditUrl } from "@/lib/event-url";
 import { parseCompanions, syncCompanionsToTicketCount } from "@/lib/format";
 import { parseLinks } from "@/lib/links";
 import { isOvernight, isValidTime } from "@/lib/time";
@@ -124,6 +125,8 @@ export type ApiEvent = {
   memo: string | null;
   createdAt: string;
   updatedAt: string;
+  /** LiveList の編集画面 URL (absolute when WEBAUTHN_ORIGIN is set). */
+  editUrl: string;
 };
 
 export function serializeEvent(event: Event): ApiEvent {
@@ -145,6 +148,7 @@ export function serializeEvent(event: Event): ApiEvent {
     memo: event.memo,
     createdAt: event.createdAt.toISOString(),
     updatedAt: event.updatedAt.toISOString(),
+    editUrl: eventEditUrl(event.id, process.env.WEBAUTHN_ORIGIN),
   };
 }
 

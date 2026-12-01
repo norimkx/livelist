@@ -8,6 +8,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { NavBar } from "@/components/nav-bar";
 import { BottomNav } from "@/components/bottom-nav";
 import { Footer } from "@/components/footer";
+import { InAppNavigationTracker } from "@/components/in-app-navigation";
 import { getCurrentUser } from "@/lib/session";
 
 const notoSansJp = Noto_Sans_JP({
@@ -42,6 +43,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   return (
     <html lang="ja" suppressHydrationWarning>
       <body className={cn(notoSansJp.variable, "font-sans antialiased min-h-screen")}>
+        <InAppNavigationTracker />
         <TooltipProvider>
           <ToastProvider>
             <NavBar isAdmin={isAdmin} />

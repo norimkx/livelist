@@ -31,6 +31,7 @@ const INSTRUCTIONS = `LiveList はライブ/コンサートの参戦記録アプ
 - 新規登録の前に list_events で同じ日付・タイトルのイベントがないか確認し、重複登録を避けてください。
 - 会場名は list_venues の既存表記に合わせると集計がぶれません。
 - update_event は部分更新です。変更したいフィールドだけ渡してください (null でクリア)。
+- 各イベントの editUrl はアプリの編集画面 URL です。登録・更新後にユーザーへ提示すると、画面で内容を確認・修正できます。
 - イベントの削除はできません (アプリの画面から行ってください)。`;
 
 type JsonRpcId = string | number | null;
@@ -141,7 +142,7 @@ const TOOLS: ToolDef[] = [
   {
     name: "get_event",
     title: "イベント詳細",
-    description: "id を指定してイベント1件の全項目を取得する。",
+    description: "id を指定してイベント1件の全項目を取得する。editUrl は LiveList の編集画面 URL。",
     inputSchema: {
       type: "object",
       properties: { id: { type: "string", description: "イベント id" } },
@@ -154,7 +155,7 @@ const TOOLS: ToolDef[] = [
   {
     name: "create_event",
     title: "イベント登録",
-    description: "イベントを新規登録する。title, eventDate, venue は必須。登録後のイベントを返す。",
+    description: "イベントを新規登録する。title, eventDate, venue は必須。登録後のイベントを返す。返り値の editUrl は LiveList の編集画面 URL なので、登録完了時にユーザーへ提示するとよい。",
     inputSchema: {
       type: "object",
       properties: EVENT_FIELDS_SCHEMA,
@@ -168,7 +169,7 @@ const TOOLS: ToolDef[] = [
     name: "update_event",
     title: "イベント編集",
     description:
-      "既存イベントを部分更新する。id と変更したいフィールドだけを渡す (省略したフィールドは維持、null でクリア)。companions/links は渡すと全体置き換えなので、残したい要素は get_event で取得した id 付きで含めること。更新後のイベントを返す。",
+      "既存イベントを部分更新する。id と変更したいフィールドだけを渡す (省略したフィールドは維持、null でクリア)。companions/links は渡すと全体置き換えなので、残したい要素は get_event で取得した id 付きで含めること。更新後のイベントを返す。返り値の editUrl は LiveList の編集画面 URL なので、更新完了時にユーザーへ提示するとよい。",
     inputSchema: {
       type: "object",
       properties: { id: { type: "string", description: "イベント id" }, ...EVENT_FIELDS_SCHEMA },

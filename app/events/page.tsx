@@ -3,11 +3,9 @@ import { EventsPageClient } from "@/components/events/events-page-client";
 
 export const dynamic = "force-dynamic";
 
-export default async function EventsPage({
-  searchParams,
-}: {
-  searchParams: { year?: string; status?: string; eventStatus?: string; period?: string; sort?: string };
-}) {
+// Filter/sort/view state is read from the URL query by EventsPageClient
+// itself (lib/event-list-query.ts), not passed down from searchParams here.
+export default async function EventsPage() {
   const events = await listEvents({ sort: "date-desc" });
 
   return (
@@ -18,16 +16,7 @@ export default async function EventsPage({
           参加したライブ・イベントの記録を検索・絞り込みできます
         </p>
       </div>
-      <EventsPageClient
-        initialEvents={events}
-        initialFilters={{
-          year: searchParams.year,
-          status: searchParams.status,
-          eventStatus: searchParams.eventStatus,
-          upcoming: searchParams.period === "upcoming",
-          sort: searchParams.sort === "asc" ? "date-asc" : undefined,
-        }}
-      />
+      <EventsPageClient initialEvents={events} />
     </div>
   );
 }
