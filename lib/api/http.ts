@@ -36,7 +36,7 @@ export function invalidJsonResponse(): Response {
 }
 
 /**
- * Wraps a route handler with bearer-token auth. middleware.ts deliberately
+ * Wraps a route handler with bearer-token auth. proxy.ts deliberately
  * leaves /api/v1 and /api/mcp outside the cookie gate, so this is the only
  * auth these routes get — every handler must go through it.
  */

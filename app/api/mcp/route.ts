@@ -5,7 +5,7 @@ import { handleMcpPayload, JSON_RPC_PARSE_ERROR, rpcError } from "@/lib/mcp/serv
 export const dynamic = "force-dynamic";
 
 // MCP Streamable HTTP endpoint (stateless, JSON responses only). Auth is the
-// same bearer API token as /api/v1 — middleware.ts leaves this path outside
+// same bearer API token as /api/v1 — proxy.ts leaves this path outside
 // the cookie gate, so the check below is the only one.
 export async function POST(request: Request): Promise<Response> {
   const userId = await authenticateApiRequest(request);

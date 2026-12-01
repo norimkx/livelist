@@ -3,10 +3,10 @@ import { invalidJsonResponse, readJsonBody, resultResponse, withApiAuth } from "
 
 export const dynamic = "force-dynamic";
 
-type Context = { params: { id: string } };
+type Context = { params: Promise<{ id: string }> };
 
 export const GET = withApiAuth<Context>(async (_request, userId, { params }) => {
-  return resultResponse(await apiGetEvent(userId, params.id));
+  return resultResponse(await apiGetEvent(userId, (await params).id));
 });
 
 // PATCH /api/v1/events/:id — partial update; omitted fields are kept, null clears.
@@ -14,5 +14,5 @@ export const GET = withApiAuth<Context>(async (_request, userId, { params }) => 
 export const PATCH = withApiAuth<Context>(async (request, userId, { params }) => {
   const body = await readJsonBody(request);
   if (!body.ok) return invalidJsonResponse();
-  return resultResponse(await apiUpdateEvent(userId, params.id, body.body));
+  return resultResponse(await apiUpdateEvent(userId, (await params).id, body.body));
 });

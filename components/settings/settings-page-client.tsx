@@ -183,7 +183,7 @@ export function SettingsPageClient({
         return;
       }
       // Full navigation (not router.push) so the cleared session cookie is
-      // picked up by middleware and every Server Component on the next load.
+      // picked up by the proxy and every Server Component on the next load.
       window.location.href = "/login";
     } finally {
       setDeleting(false);

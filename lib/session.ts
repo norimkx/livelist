@@ -18,7 +18,7 @@ export type CurrentUser = {
  * cookie is invalid/expired, or the account is locked.
  */
 export async function getCurrentUser(): Promise<CurrentUser | null> {
-  const token = cookies().get(SESSION_COOKIE_NAME)?.value;
+  const token = (await cookies()).get(SESSION_COOKIE_NAME)?.value;
   const session = await verifySessionToken(token);
   if (!session) return null;
 
@@ -45,7 +45,7 @@ export async function requireUserId(): Promise<string> {
       // cookies, but this is also called from Server Component page bodies
       // (e.g. an already-locked user loading a page), where it throws. The
       // redirect below is what actually matters in that case.
-      cookies().delete(SESSION_COOKIE_NAME);
+      (await cookies()).delete(SESSION_COOKIE_NAME);
     } catch {}
     redirect("/login");
   }

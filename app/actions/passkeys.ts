@@ -43,7 +43,7 @@ export async function getAddPasskeyOptions(): Promise<ActionResult<Awaited<Retur
     { purpose: "add-passkey", challenge: options.challenge, userId: user.id } satisfies AddPasskeyChallengePayload,
     CHALLENGE_MAX_AGE_SECONDS
   );
-  cookies().set(WEBAUTHN_CHALLENGE_COOKIE, challengeToken, cookieOptions(CHALLENGE_MAX_AGE_SECONDS));
+  (await cookies()).set(WEBAUTHN_CHALLENGE_COOKIE, challengeToken, cookieOptions(CHALLENGE_MAX_AGE_SECONDS));
 
   return { ok: true, data: options };
 }
@@ -51,7 +51,7 @@ export async function getAddPasskeyOptions(): Promise<ActionResult<Awaited<Retur
 export async function verifyAddPasskey(response: RegistrationResponseJSON): Promise<ActionResult<null>> {
   const userId = await requireUserId();
 
-  const challengeCookie = cookies().get(WEBAUTHN_CHALLENGE_COOKIE)?.value;
+  const challengeCookie = (await cookies()).get(WEBAUTHN_CHALLENGE_COOKIE)?.value;
   const payload = await verifyPayload<AddPasskeyChallengePayload>(challengeCookie);
   if (!payload || payload.purpose !== "add-passkey" || payload.userId !== userId) {
     return { ok: false, error: EXPIRED_CEREMONY_ERROR };
@@ -83,7 +83,7 @@ export async function verifyAddPasskey(response: RegistrationResponseJSON): Prom
     return { ok: false, error: "パスキーの登録に失敗しました" };
   }
 
-  cookies().delete(WEBAUTHN_CHALLENGE_COOKIE);
+  (await cookies()).delete(WEBAUTHN_CHALLENGE_COOKIE);
   revalidatePath("/settings");
   return { ok: true, data: null };
 }
@@ -161,6 +161,6 @@ export async function deleteOwnAccount(usernameConfirmation: string): Promise<Ac
 
   await prisma.user.delete({ where: { id: userId } });
 
-  cookies().delete(SESSION_COOKIE_NAME);
+  (await cookies()).delete(SESSION_COOKIE_NAME);
   return { ok: true, data: null };
 }

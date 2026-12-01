@@ -6,12 +6,12 @@ import { EventForm } from "@/components/events/event-form";
 
 export const dynamic = "force-dynamic";
 
-export default async function EditEventPage({ params }: { params: { id: string } }) {
-  const userId = await requireUserId();
+export default async function EditEventPage({ params }: { params: Promise<{ id: string }> }) {
+  const [{ id }, userId] = await Promise.all([params, requireUserId()]);
   // Scoped by userId: another user's event is indistinguishable from a
   // nonexistent one (404 either way).
   const [event, venueSuggestions] = await Promise.all([
-    getEventForUser(userId, params.id),
+    getEventForUser(userId, id),
     listVenuesForUser(userId),
   ]);
   if (!event) notFound();

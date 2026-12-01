@@ -3,9 +3,9 @@ import { buildIcsCalendar } from "@/lib/ics";
 
 export const dynamic = "force-dynamic";
 
-export async function GET(request: Request, { params }: { params: { token: string } }) {
+export async function GET(request: Request, { params }: { params: Promise<{ token: string }> }) {
   // Strip a trailing ".ics" if the calendar app appended one to the URL.
-  const token = params.token.replace(/\.ics$/, "");
+  const token = (await params).token.replace(/\.ics$/, "");
 
   const user = await prisma.user.findUnique({
     where: { calendarFeedToken: token },

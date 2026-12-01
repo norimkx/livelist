@@ -1,5 +1,5 @@
 /**
- * Post-login redirect target. middleware.ts sends unauthenticated requests to
+ * Post-login redirect target. proxy.ts sends unauthenticated requests to
  * /login?next=<original path+query>, and the login page navigates there after
  * a successful passkey login (e.g. so an /events/<id> link from the ics
  * feed still opens that edit page).

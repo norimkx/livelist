@@ -31,8 +31,8 @@ export default function LoginPage() {
         return;
       }
       // Full navigation (not router.push) so the new session cookie is
-      // picked up by middleware and every Server Component on the next load.
-      // ?next= is set by middleware.ts; read at click time rather than via
+      // picked up by the proxy and every Server Component on the next load.
+      // ?next= is set by proxy.ts; read at click time rather than via
       // useSearchParams so this static page needs no Suspense boundary.
       const next = new URLSearchParams(window.location.search).get(NEXT_QUERY_PARAM);
       window.location.href = safeNextPath(next);
