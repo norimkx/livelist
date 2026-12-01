@@ -20,6 +20,26 @@ RUN mkdir -p public
 RUN npx prisma generate
 RUN npm run build
 
+# --- migrator: self-contained Prisma CLI for `migrate deploy` at startup -----
+# The traced standalone bundle only keeps modules the app imports at runtime,
+# and the Prisma 7 CLI pulls in dependencies outside the @prisma scope (c12,
+# effect, ...), so it gets its own install instead of being copied piecemeal
+# out of the full node_modules. Version comes from the lockfile, and Prisma
+# pins its own dependencies exactly.
+FROM base AS migrator
+WORKDIR /migrator
+COPY package-lock.json ./
+RUN node -e ' \
+      const v = require("./package-lock.json").packages["node_modules/prisma"].version; \
+      require("fs").writeFileSync("package.json", JSON.stringify({ \
+        private: true, \
+        dependencies: { prisma: v }, \
+        allowScripts: { prisma: true, "@prisma/engines": true }, \
+      })); \
+    ' && rm package-lock.json && npm install --no-audit --no-fund
+COPY prisma.config.ts ./
+COPY prisma ./prisma
+
 # --- runner: minimal production image ---------------------------------------
 FROM base AS runner
 WORKDIR /app
@@ -33,16 +53,10 @@ RUN groupadd --system --gid 1001 nodejs && \
 COPY --from=builder /app/public ./public
 COPY --from=builder --chown=nextjs:nodejs /app/.next/standalone ./
 COPY --from=builder --chown=nextjs:nodejs /app/.next/static ./.next/static
-COPY --from=builder /app/prisma ./prisma
 COPY --from=builder /app/package.json ./package.json
 
-# The traced standalone bundle only keeps modules imported at runtime; the
-# Prisma CLI (needed for `migrate deploy` at container start) is invoked but
-# never imported, so it has to be copied in explicitly. Invoked directly via
-# node in docker-entrypoint.sh rather than through node_modules/.bin/prisma —
-# see that script for why.
-COPY --from=builder /app/node_modules/prisma ./node_modules/prisma
-COPY --from=builder /app/node_modules/@prisma ./node_modules/@prisma
+# Prisma CLI + config + migrations, used only by docker-entrypoint.sh.
+COPY --from=migrator /migrator ./migrator
 
 COPY docker-entrypoint.sh ./docker-entrypoint.sh
 RUN chmod +x docker-entrypoint.sh
