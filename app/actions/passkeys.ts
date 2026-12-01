@@ -2,7 +2,7 @@
 
 import { cookies } from "next/headers";
 import { revalidatePath } from "next/cache";
-import type { AuthenticatorTransportFuture, RegistrationResponseJSON } from "@simplewebauthn/server";
+import type { AuthenticatorTransport, RegistrationResponseJSON } from "@simplewebauthn/server";
 
 import { prisma } from "@/lib/prisma";
 import { cookieOptions, SESSION_COOKIE_NAME, signPayload, verifyPayload } from "@/lib/auth";
@@ -35,7 +35,7 @@ export async function getAddPasskeyOptions(): Promise<ActionResult<Awaited<Retur
     username: user.username,
     excludeCredentials: user.passkeys.map((p) => ({
       id: p.credentialId,
-      transports: p.transports as AuthenticatorTransportFuture[],
+      transports: p.transports as AuthenticatorTransport[],
     })),
   });
 

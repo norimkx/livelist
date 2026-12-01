@@ -4,7 +4,7 @@ import {
   verifyAuthenticationResponse,
   verifyRegistrationResponse,
   type AuthenticationResponseJSON,
-  type AuthenticatorTransportFuture,
+  type AuthenticatorTransport,
   type RegistrationResponseJSON,
   type WebAuthnCredential,
 } from "@simplewebauthn/server";
@@ -25,7 +25,7 @@ export function getWebAuthnConfig() {
 
 export type ExcludeOrAllowCredential = {
   id: string;
-  transports?: AuthenticatorTransportFuture[];
+  transports?: AuthenticatorTransport[];
 };
 
 export async function buildRegistrationOptions(params: {

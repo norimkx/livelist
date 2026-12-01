@@ -5,7 +5,7 @@ import { cookies } from "next/headers";
 import { Prisma, type Invite, type PrismaClient } from "@prisma/client";
 import type {
   AuthenticationResponseJSON,
-  AuthenticatorTransportFuture,
+  AuthenticatorTransport,
   PublicKeyCredentialCreationOptionsJSON,
   PublicKeyCredentialRequestOptionsJSON,
   RegistrationResponseJSON,
@@ -204,7 +204,7 @@ export async function verifyRegistration(
 export async function getAuthenticationOptions(
   username?: string
 ): Promise<ActionResult<PublicKeyCredentialRequestOptionsJSON>> {
-  let allowCredentials: { id: string; transports?: AuthenticatorTransportFuture[] }[] | undefined;
+  let allowCredentials: { id: string; transports?: AuthenticatorTransport[] }[] | undefined;
 
   if (username?.trim()) {
     const user = await prisma.user.findFirst({
@@ -213,7 +213,7 @@ export async function getAuthenticationOptions(
     });
     allowCredentials = user?.passkeys.map((p) => ({
       id: p.credentialId,
-      transports: p.transports as AuthenticatorTransportFuture[],
+      transports: p.transports as AuthenticatorTransport[],
     }));
   }
 
@@ -254,7 +254,7 @@ export async function verifyAuthentication(
         id: passkey.credentialId,
         publicKey: new Uint8Array(passkey.publicKey),
         counter: passkey.counter,
-        transports: passkey.transports as AuthenticatorTransportFuture[],
+        transports: passkey.transports as AuthenticatorTransport[],
       },
     });
   } catch {
@@ -323,7 +323,7 @@ export async function getRecoveryRegistrationOptions(): Promise<
     username: user.username,
     excludeCredentials: user.passkeys.map((p) => ({
       id: p.credentialId,
-      transports: p.transports as AuthenticatorTransportFuture[],
+      transports: p.transports as AuthenticatorTransport[],
     })),
   });
 
