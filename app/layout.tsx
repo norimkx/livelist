@@ -1,8 +1,6 @@
 import type { Metadata, Viewport } from "next";
-import { Noto_Sans_JP } from "next/font/google";
 
 import "./globals.css";
-import { cn } from "@/lib/utils";
 import { ToastProvider } from "@/components/ui/toast-provider";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { NavBar } from "@/components/nav-bar";
@@ -10,12 +8,6 @@ import { BottomNav } from "@/components/bottom-nav";
 import { Footer } from "@/components/footer";
 import { InAppNavigationTracker } from "@/components/in-app-navigation";
 import { getCurrentUser } from "@/lib/session";
-
-const notoSansJp = Noto_Sans_JP({
-  subsets: ["latin"],
-  weight: ["400", "500", "700"],
-  variable: "--font-noto-sans-jp",
-});
 
 export const metadata: Metadata = {
   title: "LiveList | ライブ・イベント参加記録",
@@ -42,7 +34,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
 
   return (
     <html lang="ja" suppressHydrationWarning>
-      <body className={cn(notoSansJp.variable, "font-sans antialiased min-h-screen")}>
+      <body className="font-sans antialiased min-h-screen">
         <InAppNavigationTracker />
         <TooltipProvider>
           <ToastProvider>
