@@ -1,7 +1,7 @@
 "use server";
 
 import crypto from "node:crypto";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { Prisma, type Invite, type PrismaClient } from "@prisma/client";
 import type {
   AuthenticationResponseJSON,
@@ -28,6 +28,9 @@ import {
   verifyRegistrationCeremony,
 } from "@/lib/webauthn";
 import { generateRecoveryCodes, hashRecoveryCode, verifyRecoveryCode as codeMatches } from "@/lib/recovery-codes";
+import { clientIpFromHeaders } from "@/lib/client-ip";
+import { rateLimiters, tooManyAttemptsMessage } from "@/lib/rate-limit-policies";
+import { logSecurityEvent, truncateForLog } from "@/lib/security-log";
 
 type ActionResult<T> = { ok: true; data: T } | { ok: false; error: string };
 
@@ -39,6 +42,46 @@ const RECOVERY_SESSION_MAX_AGE_SECONDS = 10 * 60;
 const INVALID_INVITE_ERROR = "この招待リンクは無効です。管理者に新しいリンクを発行してもらってください。";
 const EXPIRED_CEREMONY_ERROR = "セッションの有効期限が切れました。最初からやり直してください。";
 const VERIFICATION_FAILED_ERROR = "パスキーの検証に失敗しました";
+
+async function requestIp(): Promise<string> {
+  return clientIpFromHeaders(await headers());
+}
+
+/**
+ * Per-IP cap on WebAuthn challenge issuance. Returns an error message when
+ * over the limit (logged once per window), or null to proceed.
+ */
+async function challengeRateLimitError(action: string): Promise<string | null> {
+  const ip = await requestIp();
+  const result = rateLimiters.challengeByIp.consume(ip);
+  if (result.allowed) return null;
+  if (result.crossed) logSecurityEvent("rate_limited", { limiter: "challengeByIp", action, ip });
+  return tooManyAttemptsMessage(result.retryAfterSec);
+}
+
+/**
+ * Wraps a passkey verification with the per-IP failure limit: rejects
+ * up front (before any DB/crypto work) once the IP is blocked, and counts
+ * each failed result. The limit tripping is notified to Discord.
+ */
+async function withAuthFailureLimit<R extends { ok: boolean; error?: string }>(
+  action: "login" | "registration",
+  run: () => Promise<R>
+): Promise<R | { ok: false; error: string }> {
+  const ip = await requestIp();
+  const blocked = rateLimiters.authFailureByIp.isBlocked(ip);
+  if (blocked.blocked) return { ok: false, error: tooManyAttemptsMessage(blocked.retryAfterSec) };
+
+  const result = await run();
+  if (!result.ok) {
+    logSecurityEvent(action === "login" ? "login_failed" : "registration_failed", { ip, reason: result.error });
+    const failure = rateLimiters.authFailureByIp.recordFailure(ip);
+    if (failure.nowBlocked) {
+      logSecurityEvent("rate_limited", { limiter: "authFailureByIp", action, ip }, { notify: true, notifyKey: ip });
+    }
+  }
+  return result;
+}
 
 function isValidUsername(username: string): boolean {
   return /^[a-zA-Z0-9_-]{3,20}$/.test(username);
@@ -95,6 +138,9 @@ export async function getRegistrationOptions(
   username: string,
   inviteToken?: string
 ): Promise<ActionResult<PublicKeyCredentialCreationOptionsJSON>> {
+  const limited = await challengeRateLimitError("getRegistrationOptions");
+  if (limited) return { ok: false, error: limited };
+
   const trimmed = username.trim();
   if (!isValidUsername(trimmed)) {
     return { ok: false, error: "ユーザー名は英数字・アンダースコア・ハイフンで3〜20文字にしてください" };
@@ -130,6 +176,12 @@ export async function getRegistrationOptions(
 }
 
 export async function verifyRegistration(
+  response: RegistrationResponseJSON
+): Promise<ActionResult<{ recoveryCodes: string[] }>> {
+  return withAuthFailureLimit("registration", () => verifyRegistrationUnlimited(response));
+}
+
+async function verifyRegistrationUnlimited(
   response: RegistrationResponseJSON
 ): Promise<ActionResult<{ recoveryCodes: string[] }>> {
   const challengeCookie = (await cookies()).get(WEBAUTHN_CHALLENGE_COOKIE)?.value;
@@ -204,6 +256,9 @@ export async function verifyRegistration(
 export async function getAuthenticationOptions(
   username?: string
 ): Promise<ActionResult<PublicKeyCredentialRequestOptionsJSON>> {
+  const limited = await challengeRateLimitError("getAuthenticationOptions");
+  if (limited) return { ok: false, error: limited };
+
   let allowCredentials: { id: string; transports?: AuthenticatorTransport[] }[] | undefined;
 
   if (username?.trim()) {
@@ -229,6 +284,12 @@ export async function getAuthenticationOptions(
 }
 
 export async function verifyAuthentication(
+  response: AuthenticationResponseJSON
+): Promise<{ ok: boolean; error?: string }> {
+  return withAuthFailureLimit("login", () => verifyAuthenticationUnlimited(response));
+}
+
+async function verifyAuthenticationUnlimited(
   response: AuthenticationResponseJSON
 ): Promise<{ ok: boolean; error?: string }> {
   const challengeCookie = (await cookies()).get(WEBAUTHN_CHALLENGE_COOKIE)?.value;
@@ -281,22 +342,57 @@ export async function verifyAuthentication(
 }
 
 export async function verifyRecoveryCode(username: string, code: string): Promise<ActionResult<null>> {
+  const ip = await requestIp();
+  const usernameKey = truncateForLog(username.trim().toLowerCase());
+
+  // Checked before touching the DB, so a blocked attacker costs nothing.
+  const blockedByIp = rateLimiters.recoveryFailureByIp.isBlocked(ip);
+  const blockedByUsername = rateLimiters.recoveryFailureByUsername.isBlocked(usernameKey);
+  if (blockedByIp.blocked || blockedByUsername.blocked) {
+    return {
+      ok: false,
+      error: tooManyAttemptsMessage(Math.max(blockedByIp.retryAfterSec, blockedByUsername.retryAfterSec)),
+    };
+  }
+
   const genericError = { ok: false as const, error: "ユーザー名またはリカバリーコードが正しくありません" };
+  const fail = () => {
+    logSecurityEvent("recovery_code_failed", { ip, username: usernameKey });
+    if (rateLimiters.recoveryFailureByIp.recordFailure(ip).nowBlocked) {
+      logSecurityEvent("rate_limited", { limiter: "recoveryFailureByIp", ip, username: usernameKey }, { notify: true, notifyKey: ip });
+    }
+    if (rateLimiters.recoveryFailureByUsername.recordFailure(usernameKey).nowBlocked) {
+      logSecurityEvent(
+        "rate_limited",
+        { limiter: "recoveryFailureByUsername", ip, username: usernameKey },
+        { notify: true, notifyKey: `user:${usernameKey}` }
+      );
+    }
+    return genericError;
+  };
 
   const user = await prisma.user.findFirst({
     where: { username: { equals: username.trim(), mode: "insensitive" } },
     include: { recoveryCodes: { where: { usedAt: null } } },
   });
-  if (!user) return genericError;
+  if (!user) return fail();
 
   const match = user.recoveryCodes.find((rc) => codeMatches(code, rc.codeHash));
-  if (!match) return genericError;
+  if (!match) return fail();
 
   const updated = await prisma.recoveryCode.updateMany({
     where: { id: match.id, usedAt: null },
     data: { usedAt: new Date() },
   });
-  if (updated.count === 0) return genericError;
+  if (updated.count === 0) return fail();
+
+  // A successful recovery is how an account takeover with a leaked code
+  // would look, so the operator is told about every one.
+  logSecurityEvent(
+    "recovery_code_used",
+    { ip, userId: user.id, username: user.username, remainingCodes: user.recoveryCodes.length - 1 },
+    { notify: true, notifyKey: user.id }
+  );
 
   const recoverySessionToken = await signPayload({ uid: user.id }, RECOVERY_SESSION_MAX_AGE_SECONDS);
   (await cookies()).set(RECOVERY_SESSION_COOKIE, recoverySessionToken, cookieOptions(RECOVERY_SESSION_MAX_AGE_SECONDS));
@@ -307,6 +403,9 @@ export async function verifyRecoveryCode(username: string, code: string): Promis
 export async function getRecoveryRegistrationOptions(): Promise<
   ActionResult<PublicKeyCredentialCreationOptionsJSON>
 > {
+  const limited = await challengeRateLimitError("getRecoveryRegistrationOptions");
+  if (limited) return { ok: false, error: limited };
+
   const recoveryCookie = (await cookies()).get(RECOVERY_SESSION_COOKIE)?.value;
   const session = await verifyPayload<{ uid: string }>(recoveryCookie);
   if (!session) {
@@ -380,6 +479,8 @@ export async function completeRecovery(
   } catch {
     return { ok: false, error: "パスキーの登録に失敗しました" };
   }
+
+  logSecurityEvent("recovery_completed", { ip: await requestIp(), userId: session.uid }, { notify: true, notifyKey: session.uid });
 
   const token = await createSessionToken(session.uid);
   (await cookies()).set(SESSION_COOKIE_NAME, token, cookieOptions(SESSION_MAX_AGE_SECONDS));

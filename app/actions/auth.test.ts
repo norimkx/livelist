@@ -12,7 +12,9 @@ const { mockRedirect, mockCookieGet, mockCookieSet, mockCookieDelete } = vi.hois
 vi.mock("next/navigation", () => ({ redirect: mockRedirect }));
 vi.mock("next/headers", () => ({
   cookies: () => ({ get: mockCookieGet, set: mockCookieSet, delete: mockCookieDelete }),
+  headers: () => new Headers({ "x-real-ip": "203.0.113.5" }),
 }));
+vi.mock("@/lib/discord-notify", () => ({ notifyDiscord: vi.fn() }));
 
 vi.mock("@/lib/webauthn", () => ({
   buildRegistrationOptions: vi.fn(async () => ({ challenge: "reg-challenge" })),
@@ -38,9 +40,12 @@ import {
   getRegistrationOptions,
   verifyRegistration,
   verifyRecoveryCode,
+  getAuthenticationOptions,
   logout,
 } from "./auth";
 import { SESSION_COOKIE_NAME } from "@/lib/auth";
+import { notifyDiscord } from "@/lib/discord-notify";
+import { resetRateLimitsForTests } from "@/lib/rate-limit-policies";
 
 type MockedPrisma = {
   user: Record<"findFirst" | "findUnique" | "count" | "create", ReturnType<typeof vi.fn>>;
@@ -61,6 +66,8 @@ const ORIGINAL_SESSION_SECRET = process.env.SESSION_SECRET;
 
 beforeEach(() => {
   vi.clearAllMocks();
+  resetRateLimitsForTests();
+  vi.spyOn(console, "warn").mockImplementation(() => {});
   process.env.SESSION_SECRET = "test-session-secret";
 });
 
@@ -325,6 +332,35 @@ describe("verifyRecoveryCode", () => {
     const result = await verifyRecoveryCode("someone", code);
     expect(result.ok).toBe(true);
     expect(mockCookieSet).toHaveBeenCalled();
+    // Every successful recovery is reported, since a leaked code looks the same.
+    expect(notifyDiscord).toHaveBeenCalledWith("recovery_code_used:u1", expect.any(String), expect.objectContaining({ userId: "u1" }));
+  });
+
+  it("blocks an IP after 5 failures, rejecting the 6th attempt without querying the DB", async () => {
+    mockPrisma.user.findFirst.mockResolvedValue({ id: "u1", recoveryCodes: [] });
+    for (let i = 0; i < 5; i++) {
+      const result = await verifyRecoveryCode(`user${i}`, "AAAA-BBBB");
+      expect(result).toEqual({ ok: false, error: "ユーザー名またはリカバリーコードが正しくありません" });
+    }
+    expect(notifyDiscord).toHaveBeenCalledTimes(1);
+    mockPrisma.user.findFirst.mockClear();
+
+    const sixth = await verifyRecoveryCode("user5", "AAAA-BBBB");
+    expect(sixth.ok).toBe(false);
+    expect(!sixth.ok && sixth.error).toContain("試行回数が多すぎます");
+    expect(mockPrisma.user.findFirst).not.toHaveBeenCalled();
+  });
+});
+
+describe("challenge issuance rate limit", () => {
+  it("allows 30 option requests a minute per IP, then rejects", async () => {
+    mockPrisma.user.findFirst.mockResolvedValue({ id: "u1", passkeys: [] });
+    for (let i = 0; i < 30; i++) {
+      expect((await getAuthenticationOptions("someone")).ok).toBe(true);
+    }
+    const result = await getAuthenticationOptions("someone");
+    expect(result.ok).toBe(false);
+    expect(!result.ok && result.error).toContain("試行回数が多すぎます");
   });
 });
 

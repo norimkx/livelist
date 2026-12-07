@@ -1,5 +1,5 @@
-import { authenticateApiRequest } from "@/lib/api-auth";
-import { jsonResponse, NO_STORE_HEADERS, unauthorizedResponse } from "@/lib/api/http";
+import { authenticateApiRequest, consumeApiQuota } from "@/lib/api-auth";
+import { apiAuthFailureResponse, jsonResponse, NO_STORE_HEADERS, rateLimitedResponse } from "@/lib/api/http";
 import { handleMcpPayload, JSON_RPC_PARSE_ERROR, rpcError } from "@/lib/mcp/server";
 
 export const dynamic = "force-dynamic";
@@ -8,8 +8,8 @@ export const dynamic = "force-dynamic";
 // same bearer API token as /api/v1 — proxy.ts leaves this path outside
 // the cookie gate, so the check below is the only one.
 export async function POST(request: Request): Promise<Response> {
-  const userId = await authenticateApiRequest(request);
-  if (!userId) return unauthorizedResponse();
+  const auth = await authenticateApiRequest(request);
+  if (!auth.ok) return apiAuthFailureResponse(auth);
 
   let payload: unknown;
   try {
@@ -18,7 +18,12 @@ export async function POST(request: Request): Promise<Response> {
     return jsonResponse(rpcError(null, JSON_RPC_PARSE_ERROR, "Parse error"), 400);
   }
 
-  const response = await handleMcpPayload(userId, payload);
+  // Each message of a (legacy) JSON-RPC batch counts as one request, so
+  // batching can't be used to get around the per-token limit.
+  const retryAfterSec = consumeApiQuota(auth, Array.isArray(payload) ? Math.max(1, payload.length) : 1);
+  if (retryAfterSec !== null) return rateLimitedResponse(retryAfterSec);
+
+  const response = await handleMcpPayload(auth.userId, payload);
   if (response === null) return new Response(null, { status: 202, headers: NO_STORE_HEADERS });
   return jsonResponse(response);
 }
