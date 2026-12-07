@@ -122,7 +122,7 @@ test("編集URLを直接開いてキャンセルすると /events に置き換�
   await expect(page).toHaveURL(/\/$/);
 });
 
-test("清算画面 → 編集 → キャンセルで清算画面に戻り、チェックボックスでは遷移しない", async ({ page }) => {
+test("精算画面 → 編集 → キャンセルで精算画面に戻り、チェックボックスでは遷移しない", async ({ page }) => {
   await gotoSettled(page, "/settlements");
   const titleLink = page.getByRole("link", { name: eventTitle });
   await expect(titleLink).toBeVisible();
@@ -155,7 +155,7 @@ test("清算画面 → 編集 → キャンセルで清算画面に戻り、チ�
 
   await clickUntilLeft(page, "キャンセル");
   await expect(page).toHaveURL(/\/settlements$/);
-  await expect(page.getByRole("heading", { name: "チケット代清算" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "チケット代精算" })).toBeVisible();
 });
 
 test("存在しないイベントIDの編集URLは404になる", async ({ page }) => {

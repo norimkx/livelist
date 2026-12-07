@@ -65,7 +65,7 @@ export function CompanionListField({ value, onChange, totalAmount, ticketCount }
                 onCheckedChange={(checked) => updateAt(index, { reimbursed: checked === true })}
                 disabled={disabled}
               />
-              清算済み
+              精算済み
             </label>
           </div>
         ))}

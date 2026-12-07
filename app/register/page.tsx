@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Check, Copy, KeyRound, Loader2 } from "lucide-react";
 import { startRegistration } from "@simplewebauthn/browser";
@@ -109,6 +110,11 @@ export default function RegisterPage() {
               パスキーを登録
             </Button>
           </form>
+          <p className="mt-4 text-center text-xs text-muted-foreground">
+            <Link href="/about" className="underline underline-offset-2">
+              LiveList とは?
+            </Link>
+          </p>
         </CardContent>
       </Card>
     </div>

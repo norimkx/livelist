@@ -5,16 +5,15 @@ import { usePathname } from "next/navigation";
 import { CalendarHeart, LogOut } from "lucide-react";
 
 import { cn } from "@/lib/utils";
+import { PUBLIC_PAGE_PATHS } from "@/lib/public-paths";
 import { Button } from "@/components/ui/button";
 import { logout } from "@/app/actions/auth";
 import { isNavLinkActive, navLinks } from "@/components/nav-links";
 
-const HIDDEN_PATHS = new Set(["/login", "/register", "/recover"]);
-
 export function NavBar({ isAdmin = false }: { isAdmin?: boolean }) {
   const pathname = usePathname();
 
-  if (HIDDEN_PATHS.has(pathname)) {
+  if (PUBLIC_PAGE_PATHS.has(pathname)) {
     return null;
   }
 

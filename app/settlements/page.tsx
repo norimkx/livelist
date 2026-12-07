@@ -13,7 +13,7 @@ export default async function SettlementsPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold tracking-tight">チケット代清算</h1>
+        <h1 className="text-2xl font-bold tracking-tight">チケット代精算</h1>
         <p className="text-sm text-muted-foreground">連番者ごとのチケット代精算状況を確認・更新できます</p>
       </div>
       <SettlementsPageClient initialRows={rows} />

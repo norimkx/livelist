@@ -1,7 +1,8 @@
 import { NextResponse, type NextRequest } from "next/server";
 
 import { verifySessionToken, SESSION_COOKIE_NAME } from "@/lib/auth";
-import { loginPathWithNext } from "@/lib/next-path";
+import { unauthenticatedRedirectPath } from "@/lib/next-path";
+import { PUBLIC_PAGE_PATHS } from "@/lib/public-paths";
 
 // /api/calendar/[token].ics is a per-user subscription URL fed to calendar
 // apps, which can't do an interactive login, so it stays outside the gate on
@@ -16,10 +17,8 @@ export const config = {
   ],
 };
 
-const PUBLIC_PATHS = new Set(["/login", "/register", "/recover"]);
-
 export async function proxy(request: NextRequest) {
-  if (PUBLIC_PATHS.has(request.nextUrl.pathname)) {
+  if (PUBLIC_PAGE_PATHS.has(request.nextUrl.pathname)) {
     return NextResponse.next();
   }
 
@@ -28,11 +27,12 @@ export async function proxy(request: NextRequest) {
     return NextResponse.next();
   }
 
-  // Carry the original destination through login (see lib/next-path.ts) so
-  // a deep link like /events/<id> still lands there afterwards.
+  // "/" goes to the public introduction page; anything else carries the
+  // original destination through login (see lib/next-path.ts) so a deep
+  // link like /events/<id> still lands there afterwards.
   // `_rsc` is the App Router's cache-busting param on client-navigation
   // fetches, not part of the page URL the user meant to visit.
   const original = request.nextUrl.clone();
   original.searchParams.delete("_rsc");
-  return NextResponse.redirect(new URL(loginPathWithNext(original.pathname, original.search), request.url));
+  return NextResponse.redirect(new URL(unauthenticatedRedirectPath(original.pathname, original.search), request.url));
 }
