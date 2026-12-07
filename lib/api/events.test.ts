@@ -101,6 +101,12 @@ describe("mergeEventPatch", () => {
     expect(r.ok && r.input.ticketCount).toBe(1);
   });
 
+  it("keeps totalAmount 0 (free event) and still auto-fills ticketCount", () => {
+    const r = mergeEventPatch(base, { totalAmount: 0 });
+    expect(r.ok && r.input.totalAmount).toBe(0);
+    expect(r.ok && r.input.ticketCount).toBe(1);
+  });
+
   it("pads companions to ticketCount - 1 and generates missing ids", () => {
     const r = mergeEventPatch(base, { ticketCount: 3, companions: [{ name: "友人A" }] });
     expect(r.ok).toBe(true);

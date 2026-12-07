@@ -57,7 +57,7 @@ export function formatYen(amount: number): string {
 
 /** Rounds up so a bulk-ticket collector never comes up short when splitting totalAmount across ticketCount people. */
 export function perPersonAmount(totalAmount: number | null, ticketCount: number | null): number | null {
-  if (!totalAmount || !ticketCount) return null;
+  if (totalAmount == null || !ticketCount) return null;
   return Math.ceil(totalAmount / ticketCount);
 }
 
@@ -109,7 +109,7 @@ export function selfAmount(
   ticketCount: number | null,
   companions: Companion[]
 ): number | null {
-  if (!totalAmount || !ticketCount) return null;
+  if (totalAmount == null || !ticketCount) return null;
   const overriddenSum = companions.reduce((sum, c) => sum + (c.amountOverride ?? 0), 0);
   const overriddenCount = companions.filter((c) => c.amountOverride != null).length;
   const remainingCount = ticketCount - overriddenCount; // self + non-overridden companions
@@ -126,7 +126,7 @@ export function companionAmounts(
   ticketCount: number | null,
   companions: Companion[]
 ): (number | null)[] {
-  if (!totalAmount || !ticketCount) return companions.map(() => null);
+  if (totalAmount == null || !ticketCount) return companions.map(() => null);
   const fallback = selfAmount(totalAmount, ticketCount, companions);
   return companions.map((c) => c.amountOverride ?? fallback);
 }

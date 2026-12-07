@@ -19,7 +19,8 @@ const optionalPositiveInt = z
   .transform((v) => (v === "" || v == null ? null : v));
 
 // Same as optionalPositiveInt but allows 0, for amountOverride — a comped/
-// invited companion can legitimately owe ¥0.
+// invited companion can legitimately owe ¥0 — and totalAmount, where 0 means
+// a free event (distinct from null = not entered).
 const optionalNonNegativeInt = z
   .union([z.literal(""), z.coerce.number().int().nonnegative()])
   .optional()
@@ -62,7 +63,7 @@ export const eventFormSchema = z
       .optional()
       .nullable()
       .transform((v) => v ?? null),
-    totalAmount: optionalPositiveInt,
+    totalAmount: optionalNonNegativeInt,
     ticketCount: optionalPositiveInt,
     companions: z.array(companionSchema).max(50).default([]),
     links: z.array(linkSchema).max(20).default([]),

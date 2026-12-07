@@ -65,8 +65,8 @@ const EVENT_FIELDS_SCHEMA = {
   eventStatus: { type: ["string", "null"], enum: ["POSTPONED", "CANCELLED", "NOT_ATTENDED", null], description: EVENT_STATUS_DESC },
   totalAmount: {
     type: ["integer", "null"],
-    minimum: 1,
-    description: "チケット代の合計金額 (円、手数料込み)。指定時に ticketCount が未設定なら 1 になる",
+    minimum: 0,
+    description: "チケット代の合計金額 (円、手数料込み)。無料なら 0、不明・未記入なら null。指定時に ticketCount が未設定なら 1 になる",
   },
   ticketCount: { type: ["integer", "null"], minimum: 1, description: "チケット枚数 (本人分を含む)" },
   companions: {

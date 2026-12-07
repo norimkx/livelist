@@ -247,7 +247,7 @@ export function EventForm({ event, venueSuggestions }: EventFormProps) {
     close();
   }
 
-  const totalAmountNum = form.totalAmount ? Number(form.totalAmount) : null;
+  const totalAmountNum = form.totalAmount === "" ? null : Number(form.totalAmount);
   const ticketCountNum = form.ticketCount ? Number(form.ticketCount) : null;
   // "割り勘" is the naive even split of the whole total, shown alongside
   // "自己負担額" (what self actually pays once companion overrides are

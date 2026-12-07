@@ -170,9 +170,19 @@ describe("eventFormSchema", () => {
       expect(parsed.data.ticketCount).toBe(3);
     });
 
-    it("rejects zero and negative values", () => {
-      expect(eventFormSchema.safeParse({ ...baseInput, totalAmount: 0 }).success).toBe(false);
-      expect(eventFormSchema.safeParse({ ...baseInput, totalAmount: -100 }).success).toBe(false);
+    it("accepts 0 as a free event, distinct from null (not entered)", () => {
+      const parsed = eventFormSchema.safeParse({ ...baseInput, totalAmount: "0", ticketCount: "1" });
+      expect(parsed.success).toBe(true);
+      if (!parsed.success) return;
+      expect(parsed.data.totalAmount).toBe(0);
+    });
+
+    it("still requires ticketCount when totalAmount is 0", () => {
+      expect(eventFormSchema.safeParse({ ...baseInput, totalAmount: 0, ticketCount: "" }).success).toBe(false);
+    });
+
+    it("rejects negative values", () => {
+      expect(eventFormSchema.safeParse({ ...baseInput, totalAmount: -100, ticketCount: "1" }).success).toBe(false);
     });
 
     it("rejects a non-numeric string", () => {

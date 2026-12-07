@@ -86,6 +86,10 @@ describe("perPersonAmount", () => {
     expect(perPersonAmount(null, 3)).toBeNull();
   });
 
+  it("returns 0 for a free event (totalAmount 0)", () => {
+    expect(perPersonAmount(0, 3)).toBe(0);
+  });
+
   it("returns null when ticketCount is missing or zero", () => {
     expect(perPersonAmount(10000, null)).toBeNull();
     expect(perPersonAmount(10000, 0)).toBeNull();
@@ -179,6 +183,10 @@ describe("selfAmount", () => {
     expect(selfAmount(10000, null, [])).toBeNull();
   });
 
+  it("returns 0 for a free event (totalAmount 0)", () => {
+    expect(selfAmount(0, 2, [c("a")])).toBe(0);
+  });
+
   it("matches perPersonAmount when no companion has an override", () => {
     const companions = [c("a"), c("b")];
     expect(selfAmount(10000, 3, companions)).toBe(perPersonAmount(10000, 3));
@@ -201,6 +209,10 @@ describe("companionAmounts", () => {
   it("returns null for every companion when totalAmount or ticketCount is missing", () => {
     expect(companionAmounts(null, 2, [c("a")])).toEqual([null]);
     expect(companionAmounts(10000, null, [c("a")])).toEqual([null]);
+  });
+
+  it("returns 0 for every companion of a free event (totalAmount 0)", () => {
+    expect(companionAmounts(0, 3, [c("a"), c("b")])).toEqual([0, 0]);
   });
 
   it("falls back to the same even split as perPersonAmount when no companion has an override", () => {
