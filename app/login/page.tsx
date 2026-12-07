@@ -65,6 +65,11 @@ export default function LoginPage() {
               アカウントをお持ちでない方はこちらから登録
             </Link>
           </p>
+          <p className="text-center text-xs text-muted-foreground">
+            <Link href="/about" className="underline underline-offset-2">
+              LiveList とは?
+            </Link>
+          </p>
         </CardContent>
       </Card>
     </div>

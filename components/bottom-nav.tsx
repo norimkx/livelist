@@ -4,17 +4,16 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 import { cn } from "@/lib/utils";
+import { PUBLIC_PAGE_PATHS } from "@/lib/public-paths";
 import { isNavLinkActive, navLinks } from "@/components/nav-links";
 import { isEventFormPath } from "@/lib/event-url";
-
-const HIDDEN_PATHS = new Set(["/login", "/register", "/recover"]);
 
 export function BottomNav({ isAdmin = false }: { isAdmin?: boolean }) {
   const pathname = usePathname();
 
   // The event create/edit pages pin their own キャンセル/登録 bar to the
   // bottom of the screen on mobile (components/events/event-form.tsx).
-  if (HIDDEN_PATHS.has(pathname) || isEventFormPath(pathname)) {
+  if (PUBLIC_PAGE_PATHS.has(pathname) || isEventFormPath(pathname)) {
     return null;
   }
 

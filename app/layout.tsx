@@ -4,6 +4,7 @@ import "./globals.css";
 import { ToastProvider } from "@/components/ui/toast-provider";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { NavBar } from "@/components/nav-bar";
+import { PublicHeader } from "@/components/public-header";
 import { BottomNav } from "@/components/bottom-nav";
 import { Footer } from "@/components/footer";
 import { InAppNavigationTracker } from "@/components/in-app-navigation";
@@ -39,6 +40,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <TooltipProvider>
           <ToastProvider>
             <NavBar isAdmin={isAdmin} />
+            <PublicHeader signedIn={user !== null} />
             <main className="container pt-6 pb-24 sm:pb-6">
               {children}
               <Footer />

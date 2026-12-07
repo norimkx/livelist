@@ -5,6 +5,8 @@
  * feed still opens that edit page).
  */
 
+import { ABOUT_PATH } from "@/lib/public-paths";
+
 export const NEXT_QUERY_PARAM = "next";
 
 /**
@@ -28,4 +30,15 @@ export function loginPathWithNext(pathname: string, search: string): string {
   const next = pathname + search;
   if (next === "/" || safeNextPath(next) !== next) return "/login";
   return `/login?${NEXT_QUERY_PARAM}=${encodeURIComponent(next)}`;
+}
+
+/**
+ * Where proxy.ts sends an unauthenticated request: the top page goes to the
+ * public introduction page (a first-time visitor has nothing to log in to
+ * yet), any other page to the login page with ?next= so a deep link still
+ * lands there after signing in.
+ */
+export function unauthenticatedRedirectPath(pathname: string, search: string): string {
+  if (pathname === "/") return ABOUT_PATH;
+  return loginPathWithNext(pathname, search);
 }

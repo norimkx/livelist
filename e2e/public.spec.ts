@@ -29,7 +29,37 @@ test("未認証で編集URLにアクセスすると、元のURLを next に保�
   await expect(page.getByText("LiveList ログイン")).toBeVisible();
 });
 
-test("未認証でトップにアクセスした場合は next を付けずにログインページへリダイレクトされる", async ({ page }) => {
+test("未認証でトップにアクセスした場合は紹介ページへリダイレクトされる", async ({ page }) => {
   await page.goto("/");
-  await expect(page).toHaveURL(/\/login$/);
+  await expect(page).toHaveURL(/\/about$/);
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+});
+
+test("紹介ページが表示され、横スクロールが発生しない", async ({ page }) => {
+  await page.goto("/about");
+  await expect(page.getByRole("heading", { name: "こんな画面で使えます" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "ライブの登録・編集" })).toBeVisible();
+  await expect(page.getByRole("img", { name: "サマリー画像の例 (1枚目)" })).toBeVisible();
+  await expectNoHorizontalOverflow(page);
+});
+
+test("紹介ページのヘッダからログイン・登録ページへ移動でき、そこから紹介ページへ戻れる", async ({ page }) => {
+  await page.goto("/about");
+  const header = page.locator("header");
+
+  await expect(async () => {
+    await header.getByRole("link", { name: "ログイン" }).click();
+    await expect(page).toHaveURL(/\/login$/, { timeout: 2000 });
+  }).toPass();
+  await expect(page.getByText("LiveList ログイン")).toBeVisible();
+
+  await page.getByRole("link", { name: "LiveList とは?" }).click();
+  await expect(page).toHaveURL(/\/about$/);
+
+  await header.getByRole("link", { name: "新規登録" }).click();
+  await expect(page).toHaveURL(/\/register$/);
+  await expect(page.getByText("LiveList アカウント登録")).toBeVisible();
+
+  await header.getByRole("link", { name: "LiveList" }).click();
+  await expect(page).toHaveURL(/\/about$/);
 });
