@@ -203,19 +203,21 @@ async function verifyRegistrationUnlimited(
   const { credential } = verification.registrationInfo;
   const recoveryCodes = generateRecoveryCodes();
 
+  let created: { role: "ADMIN" | "MEMBER"; inviteId: string | null };
   try {
-    await prisma.$transaction(async (tx) => {
+    created = await prisma.$transaction(async (tx) => {
       const isFirstUser = (await tx.user.count()) === 0;
 
       const gate = await resolveInviteGate(tx, payload.inviteToken ?? undefined, isFirstUser);
       if (!gate.ok) throw new Error(gate.error);
       const invite = gate.invite;
 
+      const role = isFirstUser ? "ADMIN" : "MEMBER";
       const user = await tx.user.create({
         data: {
           id: payload.userId,
           username: payload.username,
-          role: isFirstUser ? "ADMIN" : "MEMBER",
+          role,
           invitedById: invite?.id,
         },
       });
@@ -237,6 +239,8 @@ async function verifyRegistrationUnlimited(
       if (!isFirstUser && invite) {
         await tx.invite.update({ where: { id: invite.id }, data: { usedCount: { increment: 1 } } });
       }
+
+      return { role, inviteId: invite?.id ?? null } as const;
     });
   } catch (e) {
     if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2002") {
@@ -245,6 +249,16 @@ async function verifyRegistrationUnlimited(
     const message = e instanceof Error ? e.message : "登録に失敗しました";
     return { ok: false, error: message };
   }
+
+  // Log only, like login_succeeded: ties a new account to the IP it was
+  // created from (e.g. to spot many sign-ups from one source).
+  logSecurityEvent("registration_succeeded", {
+    ip: await requestIp(),
+    userId: payload.userId,
+    username: payload.username,
+    role: created.role,
+    inviteId: created.inviteId,
+  });
 
   const token = await createSessionToken(payload.userId);
   (await cookies()).set(SESSION_COOKIE_NAME, token, cookieOptions(SESSION_MAX_AGE_SECONDS));

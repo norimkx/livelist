@@ -13,6 +13,7 @@ export type SecurityEvent =
   | "rate_limited"
   | "login_succeeded"
   | "login_failed"
+  | "registration_succeeded"
   | "registration_failed"
   | "recovery_code_failed"
   | "recovery_code_used"
@@ -24,6 +25,7 @@ const EVENT_TITLES: Record<SecurityEvent, string> = {
   rate_limited: "レート制限が発動しました",
   login_succeeded: "ログインしました",
   login_failed: "ログインに失敗しました",
+  registration_succeeded: "新規登録されました",
   registration_failed: "新規登録に失敗しました",
   recovery_code_failed: "リカバリーコードの照合に失敗しました",
   recovery_code_used: "リカバリーコードが使用されました",

@@ -197,6 +197,12 @@ describe("verifyRegistration", () => {
     );
     expect(txInvite.update).not.toHaveBeenCalled();
     expect(mockCookieSet).toHaveBeenCalledWith(SESSION_COOKIE_NAME, expect.any(String), expect.any(Object));
+
+    const lines = vi.mocked(console.warn).mock.calls.map((c) => JSON.parse(c[0] as string));
+    expect(lines).toContainEqual(
+      expect.objectContaining({ event: "registration_succeeded", username: "newuser", role: "ADMIN", inviteId: null, ip: "203.0.113.5" })
+    );
+    expect(notifyDiscord).not.toHaveBeenCalled();
   });
 
   it("increments the invite's usedCount for a non-first-user registration", async () => {
