@@ -250,15 +250,19 @@ async function verifyRegistrationUnlimited(
     return { ok: false, error: message };
   }
 
-  // Log only, like login_succeeded: ties a new account to the IP it was
-  // created from (e.g. to spot many sign-ups from one source).
-  logSecurityEvent("registration_succeeded", {
-    ip: await requestIp(),
-    userId: payload.userId,
-    username: payload.username,
-    role: created.role,
-    inviteId: created.inviteId,
-  });
+  // Ties a new account to the IP it was created from, and tells the
+  // operator about every sign-up (registration may be open to anyone).
+  logSecurityEvent(
+    "registration_succeeded",
+    {
+      ip: await requestIp(),
+      userId: payload.userId,
+      username: payload.username,
+      role: created.role,
+      inviteId: created.inviteId,
+    },
+    { notify: true, notifyKey: payload.userId }
+  );
 
   const token = await createSessionToken(payload.userId);
   (await cookies()).set(SESSION_COOKIE_NAME, token, cookieOptions(SESSION_MAX_AGE_SECONDS));

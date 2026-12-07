@@ -202,7 +202,12 @@ describe("verifyRegistration", () => {
     expect(lines).toContainEqual(
       expect.objectContaining({ event: "registration_succeeded", username: "newuser", role: "ADMIN", inviteId: null, ip: "203.0.113.5" })
     );
-    expect(notifyDiscord).not.toHaveBeenCalled();
+    expect(notifyDiscord).toHaveBeenCalledTimes(1);
+    expect(notifyDiscord).toHaveBeenCalledWith(
+      expect.stringMatching(/^registration_succeeded:/),
+      "新規登録されました",
+      expect.objectContaining({ username: "newuser", role: "ADMIN" })
+    );
   });
 
   it("increments the invite's usedCount for a non-first-user registration", async () => {
