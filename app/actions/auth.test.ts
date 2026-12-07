@@ -35,12 +35,14 @@ vi.mock("@/lib/prisma", () => ({
 }));
 
 import { prisma } from "@/lib/prisma";
-import { verifyRegistrationCeremony } from "@/lib/webauthn";
+import { verifyAuthenticationCeremony, verifyRegistrationCeremony } from "@/lib/webauthn";
+import { signPayload } from "@/lib/auth";
 import {
   getRegistrationOptions,
   verifyRegistration,
   verifyRecoveryCode,
   getAuthenticationOptions,
+  verifyAuthentication,
   logout,
 } from "./auth";
 import { SESSION_COOKIE_NAME } from "@/lib/auth";
@@ -349,6 +351,36 @@ describe("verifyRecoveryCode", () => {
     expect(sixth.ok).toBe(false);
     expect(!sixth.ok && sixth.error).toContain("試行回数が多すぎます");
     expect(mockPrisma.user.findFirst).not.toHaveBeenCalled();
+  });
+});
+
+describe("verifyAuthentication", () => {
+  it("logs a successful login with the user and IP, without notifying Discord", async () => {
+    const challenge = await signPayload({ purpose: "login", challenge: "login-challenge" }, 300);
+    mockCookieGet.mockReturnValue({ value: challenge });
+    mockPrisma.passkey.findUnique.mockResolvedValueOnce({
+      id: "pk-1",
+      userId: "u1",
+      credentialId: "cred-1",
+      publicKey: Buffer.from([1]),
+      counter: 0,
+      transports: [],
+      user: { id: "u1", username: "alice", status: "ACTIVE" },
+    });
+    (verifyAuthenticationCeremony as unknown as ReturnType<typeof vi.fn>).mockResolvedValueOnce({
+      verified: true,
+      authenticationInfo: { newCounter: 1 },
+    });
+    const warn = vi.mocked(console.warn);
+
+    const result = await verifyAuthentication({ id: "cred-1" } as never);
+
+    expect(result).toEqual({ ok: true });
+    const lines = warn.mock.calls.map((c) => JSON.parse(c[0] as string));
+    expect(lines).toContainEqual(
+      expect.objectContaining({ event: "login_succeeded", userId: "u1", username: "alice", ip: "203.0.113.5", passkeyId: "pk-1" })
+    );
+    expect(notifyDiscord).not.toHaveBeenCalled();
   });
 });
 

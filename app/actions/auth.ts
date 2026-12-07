@@ -334,6 +334,15 @@ async function verifyAuthenticationUnlimited(
     data: { counter: verification.authenticationInfo.newCounter, lastUsedAt: new Date() },
   });
 
+  // Log only, not notified (routine). Lets an IP seen in other security
+  // events be traced back to the account(s) that signed in from it.
+  logSecurityEvent("login_succeeded", {
+    ip: await requestIp(),
+    userId: passkey.userId,
+    username: passkey.user.username,
+    passkeyId: passkey.id,
+  });
+
   const token = await createSessionToken(passkey.userId);
   (await cookies()).set(SESSION_COOKIE_NAME, token, cookieOptions(SESSION_MAX_AGE_SECONDS));
   (await cookies()).delete(WEBAUTHN_CHALLENGE_COOKIE);
