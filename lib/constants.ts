@@ -121,3 +121,6 @@ export function googleMapsUrl(venue: string): string {
 // pulling in node:crypto.
 export const MAX_API_TOKENS_PER_USER = 10;
 export const API_TOKEN_NAME_MAX_LENGTH = 50;
+
+/** Operator contact (footer button, privacy policy). */
+export const CONTACT_URL = "https://x.com/norimkx";

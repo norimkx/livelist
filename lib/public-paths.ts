@@ -4,7 +4,18 @@
  * header on these pages — decided by pathname rather than session state
  * because the root layout isn't re-rendered on client-side navigation.
  */
-export const PUBLIC_PAGE_PATHS: ReadonlySet<string> = new Set(["/about", "/login", "/register", "/recover"]);
+export const PUBLIC_PAGE_PATHS: ReadonlySet<string> = new Set([
+  "/about",
+  "/login",
+  "/register",
+  "/recover",
+  "/privacy",
+  "/terms",
+]);
 
 /** The app's introduction page, where unauthenticated visits to "/" land. */
 export const ABOUT_PATH = "/about";
+
+/** Legal pages, linked from the footer and the registration form. */
+export const PRIVACY_PATH = "/privacy";
+export const TERMS_PATH = "/terms";

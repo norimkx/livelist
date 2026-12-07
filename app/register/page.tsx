@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { PRIVACY_PATH, TERMS_PATH } from "@/lib/public-paths";
 import { getRegistrationOptions, verifyRegistration } from "@/app/actions/auth";
 
 export default function RegisterPage() {
@@ -109,6 +110,17 @@ export default function RegisterPage() {
               {submitting ? <Loader2 className="h-4 w-4 animate-spin" /> : <KeyRound className="h-4 w-4" />}
               パスキーを登録
             </Button>
+            <p className="text-xs text-muted-foreground">
+              登録すると、
+              <Link href={TERMS_PATH} className="underline underline-offset-2">
+                利用規約
+              </Link>
+              と
+              <Link href={PRIVACY_PATH} className="underline underline-offset-2">
+                プライバシーポリシー
+              </Link>
+              に同意したものとみなします。
+            </p>
           </form>
           <p className="mt-4 text-center text-xs text-muted-foreground">
             <Link href="/about" className="underline underline-offset-2">

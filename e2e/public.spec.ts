@@ -63,3 +63,15 @@ test("紹介ページのヘッダからログイン・登録ページへ移動�
   await header.getByRole("link", { name: "LiveList" }).click();
   await expect(page).toHaveURL(/\/about$/);
 });
+
+test("プライバシーポリシーが未認証で表示され、横スクロールが発生しない", async ({ page }) => {
+  await page.goto("/privacy");
+  await expect(page.getByRole("heading", { level: 1, name: "プライバシーポリシー" })).toBeVisible();
+  await expectNoHorizontalOverflow(page);
+});
+
+test("利用規約が未認証で表示され、横スクロールが発生しない", async ({ page }) => {
+  await page.goto("/terms");
+  await expect(page.getByRole("heading", { level: 1, name: "利用規約" })).toBeVisible();
+  await expectNoHorizontalOverflow(page);
+});
