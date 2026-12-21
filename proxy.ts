@@ -11,9 +11,11 @@ import { PUBLIC_PAGE_PATHS } from "@/lib/public-paths";
 // a bearer API token in each route handler (lib/api/http.ts's withApiAuth,
 // app/api/mcp/route.ts) instead of the session cookie — they must never be
 // reachable without going through that check.
+// public/brands/ holds third-party logos (e.g. X's): static and non-sensitive,
+// and next/image's optimizer fetches them without the session cookie.
 export const config = {
   matcher: [
-    "/((?!api/calendar/[^/]+\\.ics|api/v1(?:/|$)|api/mcp$|_next/static|_next/image|robots\\.txt|favicon\\.ico|icon\\.png|apple-icon\\.png|manifest\\.webmanifest|icon-192x192\\.png|icon-512x512\\.png).*)",
+    "/((?!api/calendar/[^/]+\\.ics|api/v1(?:/|$)|api/mcp$|_next/static|_next/image|robots\\.txt|favicon\\.ico|icon\\.png|apple-icon\\.png|manifest\\.webmanifest|icon-192x192\\.png|icon-512x512\\.png|brands/).*)",
   ],
 };
 

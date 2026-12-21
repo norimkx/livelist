@@ -137,7 +137,7 @@ export function RecapPageClient({ purchasedEvents }: { purchasedEvents: Event[] 
           </Select>
         </div>
 
-        <div className="ml-auto">
+        <div className="sm:ml-auto">
           <RecapExportDialog
             range={range}
             totalCount={filteredEvents.length}

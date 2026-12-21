@@ -39,6 +39,22 @@ export function monthLabel({ year, month }: YearMonth): string {
   return `${year}/${month}`;
 }
 
+/** Period label for the share message: "2026年" / "2026年5月" / "2025年11月から2026年2月". */
+export function recapSharePeriodLabel({ from, to }: RecapRange): string {
+  if (from.year === to.year && from.month === 1 && to.month === 12) return `${from.year}年`;
+  if (from.year === to.year && from.month === to.month) return `${from.year}年${from.month}月`;
+  return `${from.year}年${from.month}月から${to.year}年${to.month}月`;
+}
+
+export function recapShareText(range: RecapRange, totalCount: number): string {
+  return `${recapSharePeriodLabel(range)}は${totalCount}件のイベントに参加しました`;
+}
+
+/** X's web intent: opens the post composer pre-filled with `text` (text only — it can't carry images). */
+export function xPostIntentUrl(text: string): string {
+  return `https://x.com/intent/post?text=${encodeURIComponent(text)}`;
+}
+
 function compareYearMonth(a: YearMonth, b: YearMonth): number {
   return a.year * 12 + a.month - (b.year * 12 + b.month);
 }

@@ -12,7 +12,10 @@ import {
   monthLabel,
   monthStartUtc,
   paginateEventsForExport,
+  recapSharePeriodLabel,
+  recapShareText,
   summaryPageHeight,
+  xPostIntentUrl,
 } from "./recap";
 
 describe("getDefaultRecapRange", () => {
@@ -202,5 +205,48 @@ describe("summaryPageHeight", () => {
 
   it("grows past the minimum for larger content", () => {
     expect(summaryPageHeight(24, 10)).toBe(2580);
+  });
+});
+
+describe("recapSharePeriodLabel", () => {
+  it("shows only the year for January through December of the same year", () => {
+    expect(recapSharePeriodLabel({ from: { year: 2026, month: 1 }, to: { year: 2026, month: 12 } })).toBe("2026年");
+  });
+
+  it("shows a single month when start and end are the same month", () => {
+    expect(recapSharePeriodLabel({ from: { year: 2026, month: 5 }, to: { year: 2026, month: 5 } })).toBe("2026年5月");
+  });
+
+  it("shows a from-to range otherwise", () => {
+    expect(recapSharePeriodLabel({ from: { year: 2026, month: 3 }, to: { year: 2026, month: 8 } })).toBe(
+      "2026年3月から2026年8月"
+    );
+    expect(recapSharePeriodLabel({ from: { year: 2025, month: 11 }, to: { year: 2026, month: 2 } })).toBe(
+      "2025年11月から2026年2月"
+    );
+    // January..December spanning different years is not a single calendar year.
+    expect(recapSharePeriodLabel({ from: { year: 2025, month: 1 }, to: { year: 2026, month: 12 } })).toBe(
+      "2025年1月から2026年12月"
+    );
+    // Same month in different years is not a single month.
+    expect(recapSharePeriodLabel({ from: { year: 2025, month: 5 }, to: { year: 2026, month: 5 } })).toBe(
+      "2025年5月から2026年5月"
+    );
+  });
+});
+
+describe("recapShareText", () => {
+  it("combines the period label and the total count", () => {
+    expect(recapShareText({ from: { year: 2026, month: 1 }, to: { year: 2026, month: 12 } }, 42)).toBe(
+      "2026年は42件のイベントに参加しました"
+    );
+  });
+});
+
+describe("xPostIntentUrl", () => {
+  it("builds an x.com post intent with the text URL-encoded", () => {
+    const url = xPostIntentUrl("2026年は3件 & #tag");
+    expect(url.startsWith("https://x.com/intent/post?text=")).toBe(true);
+    expect(new URL(url).searchParams.get("text")).toBe("2026年は3件 & #tag");
   });
 });
